@@ -187,6 +187,10 @@ kbd {
   display: none;
 }
 
+.overlay .hidden {
+  display: none !important;
+}
+
 .overlay-box {
   text-align: center;
   display: flex;
@@ -224,4 +228,109 @@ kbd {
 
 #restart-btn:hover {
   background: var(--accent-hover);
+}
+
+/* ---- Récords ---- */
+.records {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.records-title {
+  font-size: 12px;
+  letter-spacing: 2px;
+  color: var(--label-text);
+}
+
+.records-table {
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.records-table th,
+.records-table td {
+  padding: 4px 8px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.records-table th {
+  font-size: 11px;
+  color: var(--label-text);
+}
+
+.records-table th:nth-child(2),
+.records-table td:nth-child(2) {
+  text-align: left;
+  min-width: 110px;
+}
+
+.records-table .current {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+
+.records-empty {
+  font-size: 13px;
+  color: var(--label-text);
+}
+
+.records-form,
+.records-confirm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+#records-name {
+  width: 150px;
+  padding: 6px 10px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 13px;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.records-btn {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.records-btn:hover {
+  border-color: var(--accent);
+}
+
+.records-btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.records-btn.danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+#records-name:focus-visible,
+.records-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }

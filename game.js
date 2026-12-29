@@ -243,26 +243,41 @@ function drawNext() {
       drawBlock(nextCtx, offX + c, offY + r, shape[r][c], NB);
 }
 
+// Show the shared overlay in one view: 'start', 'pause' or 'gameover'.
+// Children with data-views are visible only in the views they list.
+function showOverlay(view) {
+  overlay.dataset.view = view;
+  for (const el of overlay.querySelectorAll('[data-views]'))
+    el.classList.toggle('hidden', !el.dataset.views.split(' ').includes(view));
+  overlay.classList.remove('hidden');
+}
+
+function hideOverlay() {
+  overlay.classList.add('hidden');
+}
+
 function endGame() {
   gameOver = true;
   cancelAnimationFrame(animId);
   draw(); // final board, also when the game ends from a key press
   overlayTitle.textContent = 'GAME OVER';
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
-  overlay.classList.remove('hidden');
+  showOverlay('gameover');
+  Records.endGame({ score, lines, level });
 }
 
 function togglePause() {
   if (gameOver) return;
   paused = !paused;
   if (!paused) {
+    hideOverlay();
     lastTime = performance.now();
     loop(lastTime);
   } else {
     cancelAnimationFrame(animId);
     overlayTitle.textContent = 'PAUSA';
     overlayScore.textContent = '';
-    overlay.classList.remove('hidden');
+    showOverlay('pause');
   }
 }
 
@@ -298,7 +313,8 @@ function init() {
   next = randomPiece();
   spawn();
   updateHUD();
-  overlay.classList.add('hidden');
+  hideOverlay();
+  Records.startGame();
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
 }
