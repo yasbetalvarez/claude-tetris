@@ -44,7 +44,8 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Pantalla de inicio** con botón **Jugar**: la partida no empieza hasta pulsarlo.
 - **Nivel inicial** seleccionable (1–10) en la pantalla de inicio y en el menú de pausa. Se aplica a la próxima partida, no a la que está en curso, y no se guarda al recargar la página.
-- **Pausa** y **Game Over** con opción de reinicio.
+- **Menú de pausa** con las opciones Reanudar, Reiniciar y Ver controles.
+- **Game Over** con opción de reinicio.
 - **Modo oscuro / claro**: inicia en oscuro; el botón de la esquina superior derecha cambia el tema (no se guarda entre sesiones).
 
 ---
@@ -88,7 +89,7 @@ Después abre `http://localhost:8000` en el navegador.
 | `↑` o `X` | Rotar la pieza en sentido horario |
 | `↓`       | Soft drop (bajar más rápido)      |
 | `Espacio` | Hard drop (caída instantánea)     |
-| `P`       | Pausar / reanudar                 |
+| `P`/`Esc` | Pausar / reanudar                 |
 
 ---
 
@@ -102,7 +103,7 @@ Define la estructura visual:
 
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
 - Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza y la lista de controles.
-- Un overlay para la **pantalla de inicio**, **PAUSA** y **GAME OVER**. Los elementos con `data-views` solo se ven en las vistas que indican (`start`, `pause`, `gameover`).
+- Un overlay para la **pantalla de inicio**, el menú de **PAUSA** (con la lista de controles) y el **GAME OVER**. Los elementos con `data-views` solo se ven en las vistas que indican (`start`, `pause`, `controls`, `gameover`).
 
 ### 2. `style.css`
 

@@ -39,7 +39,7 @@
             <li><kbd>↑</kbd> rotar</li>
             <li><kbd>↓</kbd> bajar</li>
             <li><kbd>Space</kbd> caída</li>
-            <li><kbd>P</kbd> pausa</li>
+            <li><kbd>P</kbd><kbd>Esc</kbd> pausa</li>
           </ul>
         </div>
       </aside>
@@ -66,8 +66,20 @@
           </select>
           <p id="start-level-hint">Se aplica a la próxima partida</p>
         </div>
-        <button id="play-btn" type="button" data-views="start">Jugar</button>
-        <button id="restart-btn" data-views="pause gameover">Reiniciar</button>
+        <button id="play-btn" class="menu-btn" type="button" data-views="start">Jugar</button>
+        <button id="resume-btn" class="menu-btn" type="button" data-views="pause">Reanudar</button>
+        <button id="restart-btn" class="menu-btn" type="button" data-views="pause gameover">Reiniciar</button>
+        <button id="show-controls-btn" class="menu-btn" type="button" data-views="pause">Ver controles</button>
+        <section class="controls overlay-controls" data-views="controls">
+          <ul>
+            <li><kbd>←</kbd><kbd>→</kbd> mover</li>
+            <li><kbd>↑</kbd><kbd>X</kbd> rotar</li>
+            <li><kbd>↓</kbd> bajar</li>
+            <li><kbd>Space</kbd> caída</li>
+            <li><kbd>P</kbd><kbd>Esc</kbd> pausar / reanudar</li>
+          </ul>
+        </section>
+        <button id="controls-back-btn" class="menu-btn" type="button" data-views="controls">Volver</button>
       </div>
     </div>
   </div>

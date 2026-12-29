@@ -63,12 +63,18 @@ const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 const playBtn = document.getElementById('play-btn');
 const startLevelSelect = document.getElementById('start-level');
+const resumeBtn = document.getElementById('resume-btn');
+const showControlsBtn = document.getElementById('show-controls-btn');
+const controlsBackBtn = document.getElementById('controls-back-btn');
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
 let started = false; // false until the first init(): no current/next piece yet
 
 let startLevel = 1; // selected for the next game
 let baseLevel;      // starting level of the game in progress, set by init()
+
+// Game keys whose press started during play. Auto-repeat of any other key is ignored.
+const activeKeys = new Set();
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -255,7 +261,7 @@ function drawNext() {
       drawBlock(nextCtx, offX + c, offY + r, shape[r][c], NB);
 }
 
-// Show the shared overlay in one view: 'start', 'pause' or 'gameover'.
+// Show the shared overlay in one view: 'start', 'pause', 'controls' or 'gameover'.
 // Children with data-views are visible only in the views they list.
 function showOverlay(view) {
   overlay.dataset.view = view;
@@ -277,18 +283,38 @@ function endGame() {
   showOverlay('gameover');
 }
 
+function showPauseMenu() {
+  overlayTitle.textContent = 'PAUSA';
+  overlayScore.textContent = '';
+  showOverlay('pause');
+  resumeBtn.focus();
+}
+
+// Subview of the pause menu; the game stays paused
+function showControls() {
+  overlayTitle.textContent = 'CONTROLES';
+  showOverlay('controls');
+  controlsBackBtn.focus();
+}
+
+// Give the keyboard back to the game: drop focus from the menu and make keys
+// that are still held wait for a new press.
+function resetInput() {
+  if (overlay.contains(document.activeElement)) document.activeElement.blur();
+  activeKeys.clear();
+}
+
 function togglePause() {
   if (!started || gameOver) return;
   paused = !paused;
   if (!paused) {
+    resetInput();
     hideOverlay();
     lastTime = performance.now();
     loop(lastTime);
   } else {
     cancelAnimationFrame(animId);
-    overlayTitle.textContent = 'PAUSA';
-    overlayScore.textContent = '';
-    showOverlay('pause');
+    showPauseMenu();
   }
 }
 
@@ -336,14 +362,30 @@ function init() {
   next = randomPiece();
   spawn();
   updateHUD();
+  resetInput();
   hideOverlay();
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
 }
 
 document.addEventListener('keydown', e => {
-  if (e.code === 'KeyP') { togglePause(); return; }
-  if (!started || paused || gameOver) return;
+  if (e.code === 'KeyP' || e.code === 'Escape') {
+    if (e.repeat) return;
+    if (e.code === 'Escape' && paused && overlay.dataset.view === 'controls') showPauseMenu();
+    else togglePause();
+    return;
+  }
+  if (!started || paused || gameOver) {
+    // A held key must not press the button that has just received focus
+    if (e.repeat && e.target instanceof HTMLButtonElement && (e.code === 'Space' || e.key === 'Enter'))
+      e.preventDefault();
+    return;
+  }
+  if (!e.repeat) activeKeys.add(e.code);
+  else if (!activeKeys.has(e.code)) {
+    if (e.code === 'Space') e.preventDefault(); // no page scroll
+    return;
+  }
   switch (e.code) {
     case 'ArrowLeft':
       if (!collide(current.shape, current.x - 1, current.y)) current.x--;
@@ -366,12 +408,11 @@ document.addEventListener('keydown', e => {
   updateHUD();
 });
 
+playBtn.addEventListener('click', init);
 restartBtn.addEventListener('click', init);
-
-playBtn.addEventListener('click', () => {
-  playBtn.blur();
-  init();
-});
+resumeBtn.addEventListener('click', togglePause);
+showControlsBtn.addEventListener('click', showControls);
+controlsBackBtn.addEventListener('click', showPauseMenu);
 
 startLevelSelect.addEventListener('change', () => {
   startLevel = Number(startLevelSelect.value);

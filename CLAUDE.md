@@ -24,12 +24,13 @@ All logic is in `game.js`, a classic (non-module) script loaded at the end of `i
 - **Locking**: gravity (`loop`), `softDrop()` and `hardDrop()` all end in `lockPiece()` → `merge()` → `clearLines()` → `spawn()`. `spawn()` calls `endGame()` if the new piece already collides.
 - **Loop control**: `loop()` draws and reschedules itself through `animId`; pause and game over stop it with `cancelAnimationFrame(animId)`. `lockPiece()` can run inside `loop()`, where cancelling has no effect on the reschedule that follows, so `loop()` checks `gameOver` before rescheduling itself.
 - **Rendering**: `loop()` redraws the whole board every frame. The next-piece canvas is redrawn only in `spawn()`, and the HUD only through `updateHUD()`, so call it after changing score, lines or level.
-- **Overlay**: the start screen, pause and game over share one `#overlay` element. Use `showOverlay('start' | 'pause' | 'gameover')` and `hideOverlay()`; children with `data-views="start gameover"` are visible only in the views they list.
+- **Overlay**: all screens share one `#overlay` element. Use `showOverlay(view)` and `hideOverlay()`, not direct class changes; children with `data-views` are visible only in the views they list. Views: `start`, `pause`, `controls` (key list, a subview of the pause menu) and `gameover`.
 - **Starting level**: the overlay selector sets `startLevel`, which `init()` copies to `baseLevel`. `clearLines()` computes `level` from `baseLevel`, so changing the selector never affects the game in progress.
+- **Input**: game keys are ignored before the first game and while `paused` or `gameOver`. `activeKeys` holds the keys pressed during play; `resetInput()` clears it when the overlay closes, so the auto-repeat of a key still held does nothing until a new press.
 
 ## Coupled values
 
 - Changing `COLS`, `ROWS` or `BLOCK` requires updating `width`/`height` of `<canvas id="board">` in `index.html` (`COLS × BLOCK` by `ROWS × BLOCK`).
 - `dropIntervalFor(level)` is the only place with the speed formula; `init()` and `clearLines()` both use it.
 - The starting level options (1–10) are listed in `<select id="start-level">` in `index.html`; its first option must match the initial `startLevel` in `game.js`.
-- Controls are listed in the `keydown` handler, the `index.html` side panel and the README table.
+- Controls are listed in the `keydown` handler, the `index.html` side panel, the pause menu's key list (also `index.html`) and the README table.
