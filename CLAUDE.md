@@ -24,10 +24,10 @@ All logic is in `game.js`, a classic (non-module) script loaded at the end of `i
 - **Locking**: gravity (`loop`), `softDrop()` and `hardDrop()` all end in `lockPiece()` → `merge()` → `clearLines()` → `spawn()`. `spawn()` calls `endGame()` if the new piece already collides.
 - **Loop control**: `loop()` draws and reschedules itself through `animId`; pause and game over stop it with `cancelAnimationFrame(animId)`. `lockPiece()` can run inside `loop()`, where cancelling has no effect on the reschedule that follows, so `loop()` checks `gameOver` before rescheduling itself.
 - **Rendering**: `loop()` redraws the whole board every frame. The next-piece canvas is redrawn only in `spawn()`, and the HUD only through `updateHUD()`, so call it after changing score, lines or level.
-- **Overlay**: pause and game over share one `#overlay` element, shown or hidden with the `hidden` class.
+- **Overlay**: pause and game over share one `#overlay` menu, opened by `openMenu()` and shown or hidden with the `hidden` class; Resume is hidden on game over. `startLevel` is picked there, applied by `init()` and kept across restarts. Keys pressed while the menu is open go into `menuKeys`, so their auto-repeat does not move the piece on return.
 
 ## Coupled values
 
 - Changing `COLS`, `ROWS` or `BLOCK` requires updating `width`/`height` of `<canvas id="board">` in `index.html` (`COLS × BLOCK` by `ROWS × BLOCK`).
-- The starting drop interval (1000 ms) is set in `init()` and repeated in the speed formula in `clearLines()`.
-- Controls are listed in the `keydown` handler, the `index.html` side panel and the README table.
+- `level` is `startLevel` plus one per 10 lines; the drop speed for a level comes only from `dropIntervalFor()`.
+- Controls are listed in the `keydown` handler, the `index.html` side panel and pause menu, and the README table.
