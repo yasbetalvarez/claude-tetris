@@ -61,8 +61,10 @@ const overlay = document.getElementById('overlay');
 const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
+const playBtn = document.getElementById('play-btn');
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+let started = false; // false until the first init(): no current/next piece yet
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -216,8 +218,9 @@ function draw() {
     for (let c = 0; c < COLS; c++)
       drawBlock(ctx, c, r, board[r][c], BLOCK);
 
-  // On game over the spawned piece overlaps the stack: show only the board
-  if (gameOver) return;
+  // Before the first game there is no piece, and on game over the spawned
+  // piece overlaps the stack: show only the board
+  if (!started || gameOver) return;
 
   // ghost
   const gy = ghostY();
@@ -235,6 +238,7 @@ function draw() {
 function drawNext() {
   const NB = 30;
   nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
+  if (!started) return;
   const shape = next.shape;
   const offX = Math.floor((4 - shape[0].length) / 2);
   const offY = Math.floor((4 - shape.length) / 2);
@@ -243,26 +247,40 @@ function drawNext() {
       drawBlock(nextCtx, offX + c, offY + r, shape[r][c], NB);
 }
 
+// Show the shared overlay in one view: 'start', 'pause' or 'gameover'.
+// Children with data-views are visible only in the views they list.
+function showOverlay(view) {
+  overlay.dataset.view = view;
+  for (const el of overlay.querySelectorAll('[data-views]'))
+    el.classList.toggle('hidden', !el.dataset.views.split(' ').includes(view));
+  overlay.classList.remove('hidden');
+}
+
+function hideOverlay() {
+  overlay.classList.add('hidden');
+}
+
 function endGame() {
   gameOver = true;
   cancelAnimationFrame(animId);
   draw(); // final board, also when the game ends from a key press
   overlayTitle.textContent = 'GAME OVER';
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
-  overlay.classList.remove('hidden');
+  showOverlay('gameover');
 }
 
 function togglePause() {
-  if (gameOver) return;
+  if (!started || gameOver) return;
   paused = !paused;
   if (!paused) {
+    hideOverlay();
     lastTime = performance.now();
     loop(lastTime);
   } else {
     cancelAnimationFrame(animId);
     overlayTitle.textContent = 'PAUSA';
     overlayScore.textContent = '';
-    overlay.classList.remove('hidden');
+    showOverlay('pause');
   }
 }
 
@@ -285,7 +303,18 @@ function loop(ts) {
   animId = requestAnimationFrame(loop);
 }
 
+// Shown once, on page load; init() leaves it for the first game
+function showStartScreen() {
+  board = createBoard();
+  draw();
+  drawNext();
+  overlayTitle.textContent = 'TETRIS';
+  showOverlay('start');
+  playBtn.focus();
+}
+
 function init() {
+  started = true;
   board = createBoard();
   score = 0;
   lines = 0;
@@ -298,14 +327,14 @@ function init() {
   next = randomPiece();
   spawn();
   updateHUD();
-  overlay.classList.add('hidden');
+  hideOverlay();
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
 }
 
 document.addEventListener('keydown', e => {
   if (e.code === 'KeyP') { togglePause(); return; }
-  if (paused || gameOver) return;
+  if (!started || paused || gameOver) return;
   switch (e.code) {
     case 'ArrowLeft':
       if (!collide(current.shape, current.x - 1, current.y)) current.x--;
@@ -330,6 +359,11 @@ document.addEventListener('keydown', e => {
 
 restartBtn.addEventListener('click', init);
 
+playBtn.addEventListener('click', () => {
+  playBtn.blur();
+  init();
+});
+
 const themeToggle = document.getElementById('theme-toggle');
 
 themeToggle.addEventListener('click', () => {
@@ -346,4 +380,4 @@ themeToggle.addEventListener('click', () => {
   themeToggle.blur();
 });
 
-init();
+showStartScreen();
