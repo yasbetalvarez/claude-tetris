@@ -67,6 +67,18 @@
           <p id="start-level-hint">Se aplica a la próxima partida</p>
         </div>
         <button id="play-btn" class="menu-btn" type="button" data-views="start">Jugar</button>
+        <section id="best-stats" data-views="start gameover" aria-label="Mejores marcas">
+          <p class="best-stat">
+            <span>Mejor combo</span>
+            <span id="best-combo" class="best-stat-value">0</span>
+            <span id="best-combo-new" class="best-stat-new hidden">¡Nuevo!</span>
+          </p>
+          <p class="best-stat">
+            <span>Líneas máximas</span>
+            <span id="max-lines" class="best-stat-value">0</span>
+            <span id="max-lines-new" class="best-stat-new hidden">¡Nuevo!</span>
+          </p>
+        </section>
         <button id="resume-btn" class="menu-btn" type="button" data-views="pause">Reanudar</button>
         <button id="restart-btn" class="menu-btn" type="button" data-views="pause gameover">Reiniciar</button>
         <button id="show-controls-btn" class="menu-btn" type="button" data-views="pause">Ver controles</button>
@@ -84,6 +96,7 @@
     </div>
   </div>
 
+  <script src="stats.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

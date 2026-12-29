@@ -68,6 +68,7 @@ const showControlsBtn = document.getElementById('show-controls-btn');
 const controlsBackBtn = document.getElementById('controls-back-btn');
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+let combo, bestCombo; // consecutive clearing pieces: current streak and this game's best
 let started = false; // false until the first init(): no current/next piece yet
 
 let startLevel = 1; // selected for the next game
@@ -141,6 +142,8 @@ function clearLines() {
       r++;
     }
   }
+  combo = cleared ? combo + 1 : 0;
+  bestCombo = Math.max(bestCombo, combo);
   if (cleared) {
     lines += cleared;
     score += (LINE_SCORES[cleared] || 0) * level;
@@ -280,6 +283,7 @@ function endGame() {
   draw(); // final board, also when the game ends from a key press
   overlayTitle.textContent = 'GAME OVER';
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
+  bestStats.record(bestCombo, lines);
   showOverlay('gameover');
 }
 
@@ -347,13 +351,22 @@ function showStartScreen() {
   playBtn.focus();
 }
 
+// Keep the highs of a game left midway. gameOver is undefined before the first
+// game and true once endGame() has already recorded it.
+function recordAbandonedGame() {
+  if (gameOver === false) bestStats.record(bestCombo, lines);
+}
+
 function init() {
+  recordAbandonedGame();
   started = true;
   board = createBoard();
   score = 0;
   lines = 0;
   baseLevel = startLevel;
   level = baseLevel;
+  combo = 0;
+  bestCombo = 0;
   paused = false;
   gameOver = false;
   dropInterval = dropIntervalFor(level);
@@ -410,6 +423,7 @@ document.addEventListener('keydown', e => {
 
 playBtn.addEventListener('click', init);
 restartBtn.addEventListener('click', init);
+window.addEventListener('pagehide', recordAbandonedGame);
 resumeBtn.addEventListener('click', togglePause);
 showControlsBtn.addEventListener('click', showControls);
 controlsBackBtn.addEventListener('click', showPauseMenu);
