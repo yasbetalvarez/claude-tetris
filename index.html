@@ -49,6 +49,23 @@
       <div class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
+        <div class="start-level" data-views="start pause">
+          <label for="start-level">Nivel inicial</label>
+          <!-- autocomplete="off": the browser must not restore the value on reload -->
+          <select id="start-level" autocomplete="off" aria-describedby="start-level-hint">
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+            <option value="6">6</option>
+            <option value="7">7</option>
+            <option value="8">8</option>
+            <option value="9">9</option>
+            <option value="10">10</option>
+          </select>
+          <p id="start-level-hint">Se aplica a la próxima partida</p>
+        </div>
         <button id="play-btn" type="button" data-views="start">Jugar</button>
         <button id="restart-btn" data-views="pause gameover">Reiniciar</button>
       </div>

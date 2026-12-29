@@ -62,9 +62,13 @@ const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 const playBtn = document.getElementById('play-btn');
+const startLevelSelect = document.getElementById('start-level');
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
 let started = false; // false until the first init(): no current/next piece yet
+
+let startLevel = 1; // selected for the next game
+let baseLevel;      // starting level of the game in progress, set by init()
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -117,6 +121,10 @@ function merge() {
         board[current.y + r][current.x + c] = current.shape[r][c];
 }
 
+function dropIntervalFor(level) {
+  return Math.max(100, 1000 - (level - 1) * 90);
+}
+
 function clearLines() {
   let cleared = 0;
   for (let r = ROWS - 1; r >= 0; r--) {
@@ -130,8 +138,8 @@ function clearLines() {
   if (cleared) {
     lines += cleared;
     score += (LINE_SCORES[cleared] || 0) * level;
-    level = Math.floor(lines / 10) + 1;
-    dropInterval = Math.max(100, 1000 - (level - 1) * 90);
+    level = baseLevel + Math.floor(lines / 10);
+    dropInterval = dropIntervalFor(level);
     updateHUD();
   }
 }
@@ -318,10 +326,11 @@ function init() {
   board = createBoard();
   score = 0;
   lines = 0;
-  level = 1;
+  baseLevel = startLevel;
+  level = baseLevel;
   paused = false;
   gameOver = false;
-  dropInterval = 1000;
+  dropInterval = dropIntervalFor(level);
   dropAccum = 0;
   lastTime = performance.now();
   next = randomPiece();
@@ -362,6 +371,19 @@ restartBtn.addEventListener('click', init);
 playBtn.addEventListener('click', () => {
   playBtn.blur();
   init();
+});
+
+startLevelSelect.addEventListener('change', () => {
+  startLevel = Number(startLevelSelect.value);
+  startLevelSelect.blur();
+});
+
+// Keep keys typed in the select away from the game and pause handler.
+// Picking the same value fires no change event and keeps the focus, so P and
+// Escape leave the select; the next press reaches the pause handler.
+startLevelSelect.addEventListener('keydown', e => {
+  e.stopPropagation();
+  if (e.code === 'Escape' || e.code === 'KeyP') startLevelSelect.blur();
 });
 
 const themeToggle = document.getElementById('theme-toggle');
