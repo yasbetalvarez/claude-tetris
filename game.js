@@ -61,8 +61,14 @@ const overlay = document.getElementById('overlay');
 const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
+const resumeBtn = document.getElementById('resume-btn');
+const showControlsBtn = document.getElementById('show-controls-btn');
+const controlsBackBtn = document.getElementById('controls-back-btn');
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+
+// Game keys whose press started during play. Auto-repeat of any other key is ignored.
+const activeKeys = new Set();
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -243,26 +249,60 @@ function drawNext() {
       drawBlock(nextCtx, offX + c, offY + r, shape[r][c], NB);
 }
 
+// Show the shared overlay in one view: 'start', 'pause' or 'gameover'.
+// Children with data-views are visible only in the views they list.
+function showOverlay(view) {
+  overlay.dataset.view = view;
+  for (const el of overlay.querySelectorAll('[data-views]'))
+    el.classList.toggle('hidden', !el.dataset.views.split(' ').includes(view));
+  overlay.classList.remove('hidden');
+}
+
+function hideOverlay() {
+  overlay.classList.add('hidden');
+}
+
 function endGame() {
   gameOver = true;
   cancelAnimationFrame(animId);
   draw(); // final board, also when the game ends from a key press
   overlayTitle.textContent = 'GAME OVER';
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
-  overlay.classList.remove('hidden');
+  showOverlay('gameover');
+}
+
+function showPauseMenu() {
+  overlayTitle.textContent = 'PAUSA';
+  overlayScore.textContent = '';
+  showOverlay('pause');
+  resumeBtn.focus();
+}
+
+// Subview of the pause menu; the game stays paused
+function showControls() {
+  overlayTitle.textContent = 'CONTROLES';
+  showOverlay('controls');
+  controlsBackBtn.focus();
+}
+
+// Give the keyboard back to the game: drop focus from the menu and make keys
+// that are still held wait for a new press.
+function resetInput() {
+  if (overlay.contains(document.activeElement)) document.activeElement.blur();
+  activeKeys.clear();
 }
 
 function togglePause() {
   if (gameOver) return;
   paused = !paused;
   if (!paused) {
+    resetInput();
+    hideOverlay();
     lastTime = performance.now();
     loop(lastTime);
   } else {
     cancelAnimationFrame(animId);
-    overlayTitle.textContent = 'PAUSA';
-    overlayScore.textContent = '';
-    overlay.classList.remove('hidden');
+    showPauseMenu();
   }
 }
 
@@ -298,14 +338,30 @@ function init() {
   next = randomPiece();
   spawn();
   updateHUD();
-  overlay.classList.add('hidden');
+  resetInput();
+  hideOverlay();
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
 }
 
 document.addEventListener('keydown', e => {
-  if (e.code === 'KeyP') { togglePause(); return; }
-  if (paused || gameOver) return;
+  if (e.code === 'KeyP' || e.code === 'Escape') {
+    if (e.repeat) return;
+    if (e.code === 'Escape' && paused && overlay.dataset.view === 'controls') showPauseMenu();
+    else togglePause();
+    return;
+  }
+  if (paused || gameOver) {
+    // A held key must not press the button that has just received focus
+    if (e.repeat && e.target instanceof HTMLButtonElement && (e.code === 'Space' || e.key === 'Enter'))
+      e.preventDefault();
+    return;
+  }
+  if (!e.repeat) activeKeys.add(e.code);
+  else if (!activeKeys.has(e.code)) {
+    if (e.code === 'Space') e.preventDefault(); // no page scroll
+    return;
+  }
   switch (e.code) {
     case 'ArrowLeft':
       if (!collide(current.shape, current.x - 1, current.y)) current.x--;
@@ -329,6 +385,9 @@ document.addEventListener('keydown', e => {
 });
 
 restartBtn.addEventListener('click', init);
+resumeBtn.addEventListener('click', togglePause);
+showControlsBtn.addEventListener('click', showControls);
+controlsBackBtn.addEventListener('click', showPauseMenu);
 
 const themeToggle = document.getElementById('theme-toggle');
 
