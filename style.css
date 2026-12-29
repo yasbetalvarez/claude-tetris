@@ -43,6 +43,98 @@
   color-scheme: light;
 }
 
+/* ---- Skins: retro usa los temas de arriba; neon es siempre oscuro ---- */
+:root[data-skin="neon"] {
+  --bg: #000000;
+  --text: #e6f1ff;
+  --accent: #00f0ff;
+  --accent-hover: #8cf8ff;
+  --on-accent: #000000;
+  --surface: #000000;
+  --border: #3a1a5e;
+  --label: #c45cff;
+  --label-text: #a9a9cc;
+  --kbd-bg: #0d0d1f;
+  --kbd-border: #4a2a7a;
+  --kbd-text: #d0d0f0;
+  --overlay-bg: rgba(0, 0, 0, 0.75);
+  --danger: #ff2052;
+  --shadow: rgba(0, 240, 255, 0.35);
+  color-scheme: dark;
+}
+
+:root[data-skin="pastel"] {
+  --bg: #262333;
+  --text: #f1ebf7;
+  --accent: #d9bdf0;
+  --accent-hover: #e8d5f8;
+  --on-accent: #262333;
+  --surface: #302c40;
+  --border: #4a4560;
+  --label: #a79fc0;
+  --label-text: #beb6d2;
+  --kbd-bg: #3b364e;
+  --kbd-border: #575070;
+  --kbd-text: #ddd5ee;
+  --overlay-bg: rgba(38, 35, 51, 0.78);
+  --danger: #f8b6bd;
+  --shadow: rgba(0, 0, 0, 0.35);
+}
+
+:root[data-skin="pastel"][data-theme="light"] {
+  --bg: #fdf3f7;
+  --text: #4b4360;
+  --accent: #7d58a8;
+  --accent-hover: #9470bf;
+  --on-accent: #ffffff;
+  --surface: #fffcfe;
+  --border: #e6d3e2;
+  --label: #776b8c;
+  --label-text: #665b7a;
+  --kbd-bg: #f6e9f3;
+  --kbd-border: #dcc5d8;
+  --kbd-text: #54496a;
+  --overlay-bg: rgba(253, 243, 247, 0.82);
+  --danger: #b8455a;
+  --shadow: rgba(160, 110, 150, 0.2);
+}
+
+:root[data-skin="pixel"] {
+  --bg: #14162a;
+  --text: #f4f4e4;
+  --accent: #f8b800;
+  --accent-hover: #ffd45c;
+  --on-accent: #14162a;
+  --surface: #0c0e1c;
+  --border: #5c6490;
+  --label: #8f97c4;
+  --label-text: #b4bade;
+  --kbd-bg: #262a48;
+  --kbd-border: #5c6490;
+  --kbd-text: #e0e4ff;
+  --overlay-bg: rgba(12, 14, 28, 0.8);
+  --danger: #ff6b61;
+  --shadow: rgba(0, 0, 0, 0.6);
+}
+
+:root[data-skin="pixel"][data-theme="light"] {
+  --bg: #e8e4d0;
+  --text: #2a2a3a;
+  --accent: #2f55c8;
+  --accent-hover: #4a70e0;
+  --on-accent: #ffffff;
+  --surface: #f8f5e6;
+  --border: #6a6a7c;
+  --label: #5a5a6c;
+  --label-text: #4a4a5c;
+  --kbd-bg: #dcd7c0;
+  --kbd-border: #6a6a7c;
+  --kbd-text: #2a2a3a;
+  --overlay-bg: rgba(232, 228, 208, 0.82);
+  --danger: #b8281f;
+  --shadow: rgba(40, 40, 60, 0.25);
+}
+
 body {
   background: var(--bg);
   color: var(--text);
@@ -79,6 +171,45 @@ body {
   border-color: var(--accent);
 }
 
+.theme-toggle:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  border-color: var(--border);
+}
+
+/* ---- Selector de skin ---- */
+.skin-picker {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.skin-btn {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.skin-btn:hover {
+  border-color: var(--accent);
+}
+
+.skin-btn[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.skin-btn:focus-visible,
 .theme-toggle:focus-visible,
 #restart-btn:focus-visible {
   outline: 2px solid var(--accent);
@@ -224,4 +355,48 @@ kbd {
 
 #restart-btn:hover {
   background: var(--accent-hover);
+}
+
+/* ---- Detalles por skin ---- */
+[data-skin="neon"] .game-title,
+[data-skin="neon"] .value,
+[data-skin="neon"] #overlay-title {
+  text-shadow: 0 0 12px currentColor;
+}
+
+[data-skin="pastel"] #board,
+[data-skin="pastel"] #next-canvas {
+  border-radius: 12px;
+}
+
+[data-skin="pastel"] .skin-btn,
+[data-skin="pastel"] #restart-btn {
+  border-radius: 16px;
+}
+
+[data-skin="pixel"] body {
+  font-family: 'Courier New', Courier, monospace;
+}
+
+[data-skin="pixel"] :is(#board, #next-canvas, .skin-btn, .theme-toggle, #restart-btn, kbd, .overlay) {
+  border-radius: 0;
+}
+
+/* En ventanas estrechas los botones fijos taparían el juego */
+@media (max-width: 760px) {
+  body {
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px 0;
+  }
+
+  .theme-toggle,
+  .skin-picker {
+    position: static;
+  }
+
+  .skin-picker {
+    flex-direction: row;
+    align-items: center;
+  }
 }
