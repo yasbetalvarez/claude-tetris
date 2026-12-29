@@ -87,7 +87,9 @@ Después abre `http://localhost:8000` en el navegador.
 | `↑` o `X` | Rotar la pieza en sentido horario |
 | `↓`       | Soft drop (bajar más rápido)      |
 | `Espacio` | Hard drop (caída instantánea)     |
-| `P`       | Pausar / reanudar                 |
+| `P` o `Esc` | Abrir / cerrar el menú de pausa |
+
+El menú de pausa permite **reanudar**, **reiniciar**, **ver los controles** y elegir el **nivel inicial** (1–10) de la próxima partida. Mientras está abierto, las teclas del juego quedan bloqueadas.
 
 ---
 
@@ -118,7 +120,7 @@ Contiene toda la lógica del juego. A grandes rasgos:
 - **Game loop** (`loop`): basado en `requestAnimationFrame`, acumula el tiempo transcurrido y baja la pieza una fila cuando se supera `dropInterval`.
 - **Limpieza de líneas** (`clearLines`): recorre el tablero de abajo hacia arriba; cada fila completa se elimina y se inserta una vacía en la cima.
 - **Puntuación**: usa la tabla clásica `[0, 100, 300, 500, 800]` multiplicada por el nivel actual; el hard drop suma 2 puntos por celda recorrida y el soft drop 1 punto por fila.
-- **Nivel y velocidad**: el nivel sube cada 10 líneas; la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
+- **Nivel y velocidad**: la partida empieza en el nivel inicial elegido en el menú y sube uno cada 10 líneas; la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
 - **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja semitransparente (`ghostAlpha` de cada skin).
 - **Skins** (`SKINS`): cada skin define sus paletas (oscura y, opcionalmente, clara), el color de la rejilla y la función que dibuja un bloque; `applySkin` cambia de una a otra. Los colores de la página están en `style.css`, bajo `[data-skin]`.
 
@@ -180,7 +182,7 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `COLORS*`      | Paletas de colores por tipo de pieza     | 8 colores cada una    |
 | `SKINS`        | Skins: paletas y función de dibujo       | 4 skins               |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
-| `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
+| `MAX_START_LEVEL` | Nivel inicial máximo seleccionable    | `10`                  |
 
 > Si cambias `COLS`, `ROWS` o `BLOCK`, recuerda ajustar también `width` y `height` del `<canvas id="board">` en `index.html` para que coincida (`COLS × BLOCK` × `ROWS × BLOCK`).
 
