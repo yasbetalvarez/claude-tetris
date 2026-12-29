@@ -79,6 +79,26 @@
             <span id="max-lines-new" class="best-stat-new hidden">¡Nuevo!</span>
           </p>
         </section>
+        <section id="records" class="records" data-views="start gameover" aria-labelledby="records-title">
+          <h2 id="records-title" class="records-title">RÉCORDS</h2>
+          <table id="records-table" class="records-table">
+            <thead>
+              <tr><th>#</th><th>Nombre</th><th>Puntos</th><th>Líneas</th><th>Nivel</th></tr>
+            </thead>
+            <tbody id="records-body"></tbody>
+          </table>
+          <p id="records-empty" class="records-empty">Aún no hay récords</p>
+          <form id="records-form" class="records-form hidden">
+            <input id="records-name" type="text" maxlength="12" placeholder="Tu nombre" aria-label="Tu nombre" autocomplete="off" spellcheck="false" />
+            <button type="submit" class="records-btn primary">Guardar</button>
+          </form>
+          <button id="records-reset" type="button" class="records-btn">Borrar récords</button>
+          <div id="records-confirm" class="records-confirm hidden">
+            <span>¿Borrar todos los récords?</span>
+            <button id="records-confirm-no" type="button" class="records-btn">Cancelar</button>
+            <button id="records-confirm-yes" type="button" class="records-btn danger">Sí, borrar</button>
+          </div>
+        </section>
         <button id="resume-btn" class="menu-btn" type="button" data-views="pause">Reanudar</button>
         <button id="restart-btn" class="menu-btn" type="button" data-views="pause gameover">Reiniciar</button>
         <button id="show-controls-btn" class="menu-btn" type="button" data-views="pause">Ver controles</button>
@@ -97,6 +117,7 @@
   </div>
 
   <script src="stats.js"></script>
+  <script src="records.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

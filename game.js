@@ -285,6 +285,7 @@ function endGame() {
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
   bestStats.record(bestCombo, lines);
   showOverlay('gameover');
+  Records.endGame({ score, lines, level });
 }
 
 function showPauseMenu() {
@@ -377,6 +378,7 @@ function init() {
   updateHUD();
   resetInput();
   hideOverlay();
+  Records.startGame();
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
 }

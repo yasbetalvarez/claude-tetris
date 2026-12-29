@@ -22,6 +22,7 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
     - [2. `style.css`](#2-stylecss)
     - [3. `game.js`](#3-gamejs)
     - [4. `stats.js`](#4-statsjs)
+    - [5. `records.js`](#5-recordsjs)
     - [Flujo del juego](#flujo-del-juego)
   - [Tecnologías](#tecnologías)
   - [Estructura del proyecto](#estructura-del-proyecto)
@@ -48,6 +49,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Menú de pausa** con las opciones Reanudar, Reiniciar y Ver controles.
 - **Game Over** con opción de reinicio.
 - **Mejor combo y líneas máximas**: en la pantalla de inicio y al terminar la partida se muestran tus mejores marcas históricas, guardadas en el navegador (`localStorage`). Un combo son piezas consecutivas que limpian al menos una línea cada una; no da puntos extra.
+- **Récords**: tabla con las 5 mejores puntuaciones (nombre, puntos, líneas y nivel), guardada en el navegador. Aparece en la pantalla de inicio y al terminar la partida; si tu puntuación entra en ella, puedes guardarla con tu nombre. **Borrar récords** la vacía, previa confirmación, junto con el mejor combo y las líneas máximas.
 - **Modo oscuro / claro**: inicia en oscuro; el botón de la esquina superior derecha cambia el tema (no se guarda entre sesiones).
 
 ---
@@ -97,7 +99,7 @@ Después abre `http://localhost:8000` en el navegador.
 
 ## Cómo funciona
 
-El juego se compone de cuatro archivos que cooperan:
+El juego se compone de cinco archivos que cooperan:
 
 ### 1. `index.html`
 
@@ -105,7 +107,7 @@ Define la estructura visual:
 
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
 - Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza y la lista de controles.
-- Un overlay para la **pantalla de inicio**, el menú de **PAUSA** (con la lista de controles) y el **GAME OVER**. Los elementos con `data-views` solo se ven en las vistas que indican (`start`, `pause`, `controls`, `gameover`).
+- Un overlay para la **pantalla de inicio**, el menú de **PAUSA** (con la lista de controles) y el **GAME OVER**. La tabla de récords y las mejores marcas aparecen en el inicio y en el Game Over. Los elementos con `data-views` solo se ven en las vistas que indican (`start`, `pause`, `controls`, `gameover`).
 
 ### 2. `style.css`
 
@@ -129,6 +131,14 @@ Contiene toda la lógica del juego. A grandes rasgos:
 
 Guarda y muestra las mejores marcas históricas (`bestCombo` y `maxLines`) en la clave `tetris.stats` de `localStorage`. Se actualizan al terminar la partida y también al reiniciarla a medias o cerrar la página. Si el almacenamiento no está disponible, las marcas solo duran hasta cerrar o recargar la página.
 
+### 5. `records.js`
+
+Guarda y muestra los récords. Se carga antes que `game.js`, que le avisa al empezar y al terminar cada partida.
+
+- Los datos están en `localStorage`, en la clave `tetris.records`. Si están dañados se ignoran, y si el navegador no permite guardar, los récords duran hasta cerrar la página.
+- En caso de empate, el récord más antiguo queda por encima. Una puntuación de 0 nunca entra en la tabla.
+- Si reinicias sin guardar, la puntuación se pierde.
+
 ### Flujo del juego
 
 ```
@@ -150,7 +160,7 @@ init()
    keydown → mover / rotar / soft-drop / hard-drop / pausa
 ```
 
-Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara `endGame()` y se muestra el overlay de **Game Over**. **Reiniciar** empieza otra partida directamente, sin volver a la pantalla de inicio.
+Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara `endGame()` y se muestra el overlay de **Game Over** con los récords. **Reiniciar** empieza otra partida directamente, sin volver a la pantalla de inicio.
 
 ---
 
@@ -174,6 +184,7 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 ├── style.css       # Estilos del juego (dark theme)
 ├── game.js         # Toda la lógica del Tetris (~300 líneas)
 ├── stats.js        # Mejor combo y líneas máximas (localStorage)
+├── records.js      # Tabla de récords (localStorage)
 └── README.md
 ```
 

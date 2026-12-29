@@ -13,11 +13,11 @@ python3 -m http.server 8000   # then open http://localhost:8000
 xdg-open index.html           # or open the file directly
 ```
 
-There is no build step, linter or test suite; check changes by playing in the browser. `node --check game.js` catches syntax errors.
+There is no build step, linter or test suite; check changes by playing in the browser. `node --check <file>.js` catches syntax errors.
 
 ## Architecture
 
-Game logic is in `game.js`, a classic (non-module) script loaded at the end of `index.html`, after `stats.js`. It looks up DOM elements by id at load time and calls `showStartScreen()` immediately, so it cannot be imported outside a browser as is. Game state lives in module-level `let` variables, which `init()` resets for both first start (the Jugar button) and restart. Until the first `init()`, `started` is `false` and `current`/`next` are undefined: input, pause and drawing code must check it.
+Game logic is in `game.js`, a classic (non-module) script loaded at the end of `index.html`, after `stats.js` and `records.js`. It looks up DOM elements by id at load time and calls `showStartScreen()` immediately, so it cannot be imported outside a browser as is. Game state lives in module-level `let` variables, which `init()` resets for both first start (the Jugar button) and restart. Until the first `init()`, `started` is `false` and `current`/`next` are undefined: input, pause and drawing code must check it.
 
 - **Piece type = color index = cell value.** Numbers 1–8 index `PIECES`, `COLORS` and `COLORS_LIGHT` (index 0 is `null`), fill the piece matrices, and are what `merge()` writes into `board`; `0` means empty. Adding a piece means updating all three arrays and using its index as the matrix value; `randomPiece()` picks from `PIECES.length`. Piece 8 is the nut, a 3×3 ring whose center is a real empty cell.
 - **Movement** always goes through `collide(shape, x, y)` before mutating `current`. `tryRotate()` adds simple horizontal kicks (0, ±1, ±2), not SRS.
@@ -28,6 +28,7 @@ Game logic is in `game.js`, a classic (non-module) script loaded at the end of `
 - **Starting level**: the overlay selector sets `startLevel`, which `init()` copies to `baseLevel`. `clearLines()` computes `level` from `baseLevel`, so changing the selector never affects the game in progress.
 - **Input**: game keys are ignored before the first game and while `paused` or `gameOver`. `activeKeys` holds the keys pressed during play; `resetInput()` clears it when the overlay closes, so the auto-repeat of a key still held does nothing until a new press.
 - **All-time highs**: `stats.js` owns the `localStorage` key `tetris.stats` and `#best-stats`. `endGame()` reports each game through `bestStats.record()`, and `recordAbandonedGame()` does so for a game left midway, by restarting or leaving the page. The `tetris:records-reset` document event clears them. Storage may be missing or corrupt, so keep access in `try/catch` and validate what is read.
+- **Records**: `records.js`, a classic script loaded before `game.js`, owns the top 5 table (`#records`, `localStorage` key `tetris.records`). `init()` calls `Records.startGame()`, which drops an unsaved score, and `endGame()` calls `Records.endGame()` after `showOverlay()`, because the name field needs to be visible to take focus. Clearing the table dispatches `tetris:records-reset` on `document`. `keydown` events inside `#records` do not reach the game handler.
 
 ## Coupled values
 
