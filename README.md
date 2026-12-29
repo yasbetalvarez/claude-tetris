@@ -20,9 +20,10 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
   - [Cómo funciona](#cómo-funciona)
     - [1. `index.html`](#1-indexhtml)
     - [2. `style.css`](#2-stylecss)
-    - [3. `game.js`](#3-gamejs)
-    - [4. `stats.js`](#4-statsjs)
-    - [5. `records.js`](#5-recordsjs)
+    - [3. `skins.js`](#3-skinsjs)
+    - [4. `game.js`](#4-gamejs)
+    - [5. `stats.js`](#5-statsjs)
+    - [6. `records.js`](#6-recordsjs)
     - [Flujo del juego](#flujo-del-juego)
   - [Tecnologías](#tecnologías)
   - [Estructura del proyecto](#estructura-del-proyecto)
@@ -51,6 +52,11 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Mejor combo y líneas máximas**: en la pantalla de inicio y al terminar la partida se muestran tus mejores marcas históricas, guardadas en el navegador (`localStorage`). Un combo son piezas consecutivas que limpian al menos una línea cada una; no da puntos extra.
 - **Récords**: tabla con las 5 mejores puntuaciones (nombre, puntos, líneas y nivel), guardada en el navegador. Aparece en la pantalla de inicio y al terminar la partida; si tu puntuación entra en ella, puedes guardarla con tu nombre. **Borrar récords** la vacía, previa confirmación, junto con el mejor combo y las líneas máximas.
 - **Modo oscuro / claro**: inicia en oscuro; el botón de la esquina superior derecha cambia el tema (no se guarda entre sesiones).
+- **Skins**: el selector **SKIN**, bajo el botón de tema, cambia el aspecto completo al instante, también en pausa. La elección se guarda en el navegador (`localStorage`, clave `tetris.skin`).
+  - **Retro** (por defecto): bloques cuadrados y colores planos.
+  - **Neon**: fondo negro y bloques con brillo. Siempre es oscuro, así que desactiva el botón de tema; al salir se recupera el modo que tenías.
+  - **Pastel**: colores suaves y esquinas redondeadas.
+  - **Pixel art**: bloques con textura de píxeles.
 
 ---
 
@@ -99,7 +105,7 @@ Después abre `http://localhost:8000` en el navegador.
 
 ## Cómo funciona
 
-El juego se compone de cinco archivos que cooperan:
+El juego se compone de seis archivos que cooperan:
 
 ### 1. `index.html`
 
@@ -107,13 +113,18 @@ Define la estructura visual:
 
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
 - Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza y la lista de controles.
+- Los controles de aspecto (tema y skin), fijos en la esquina superior derecha.
 - Un overlay para la **pantalla de inicio**, el menú de **PAUSA** (con la lista de controles) y el **GAME OVER**. La tabla de récords y las mejores marcas aparecen en el inicio y en el Game Over. Los elementos con `data-views` solo se ven en las vistas que indican (`start`, `pause`, `controls`, `gameover`).
 
 ### 2. `style.css`
 
-Aporta el aspecto visual con estética _dark / retro arcade_: fondo oscuro, tipografía monoespaciada para los marcadores y _backdrop blur_ en los overlays.
+Aporta el aspecto visual con estética _dark / retro arcade_: fondo oscuro, tipografía monoespaciada para los marcadores y _backdrop blur_ en los overlays. Cada skin redefine las variables CSS en `[data-skin="..."]`, y su variante clara en `[data-skin="..."][data-theme="light"]`.
 
-### 3. `game.js`
+### 3. `skins.js`
+
+Define los skins en el objeto `SKINS`: paletas del canvas (oscura y clara), opacidad de la pieza fantasma y una función `drawBlock` propia. Neon, Pastel y Pixel art dibujan cada bloque una sola vez en un canvas auxiliar y después lo copian, para no recalcular el brillo en cada frame. Se carga en el `<head>` para aplicar el skin guardado antes de pintar la página.
+
+### 4. `game.js`
 
 Contiene toda la lógica del juego. A grandes rasgos:
 
@@ -125,13 +136,13 @@ Contiene toda la lógica del juego. A grandes rasgos:
 - **Limpieza de líneas** (`clearLines`): recorre el tablero de abajo hacia arriba; cada fila completa se elimina y se inserta una vacía en la cima.
 - **Puntuación**: usa la tabla clásica `[0, 100, 300, 500, 800]` multiplicada por el nivel actual; el hard drop suma 2 puntos por celda recorrida y el soft drop 1 punto por fila.
 - **Nivel y velocidad**: el nivel parte del nivel inicial elegido y sube cada 10 líneas; la velocidad de caída se calcula en `dropIntervalFor` como `max(100, 1000 − (level − 1) × 90)` milisegundos.
-- **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja con `globalAlpha = 0.2`.
+- **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja semitransparente (`ghostAlpha` de cada skin).
 
-### 4. `stats.js`
+### 5. `stats.js`
 
 Guarda y muestra las mejores marcas históricas (`bestCombo` y `maxLines`) en la clave `tetris.stats` de `localStorage`. Se actualizan al terminar la partida y también al reiniciarla a medias o cerrar la página. Si el almacenamiento no está disponible, las marcas solo duran hasta cerrar o recargar la página.
 
-### 5. `records.js`
+### 6. `records.js`
 
 Guarda y muestra los récords. Se carga antes que `game.js`, que le avisa al empezar y al terminar cada partida.
 
@@ -181,7 +192,8 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 ```
 03-tetris/
 ├── index.html      # Estructura del DOM y canvas
-├── style.css       # Estilos del juego (dark theme)
+├── style.css       # Estilos del juego, temas y skins
+├── skins.js        # Paletas y dibujo de bloques de cada skin
 ├── game.js         # Toda la lógica del Tetris (~300 líneas)
 ├── stats.js        # Mejor combo y líneas máximas (localStorage)
 ├── records.js      # Tabla de récords (localStorage)
@@ -199,12 +211,13 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `COLS`         | Columnas del tablero                     | `10`                  |
 | `ROWS`         | Filas del tablero                        | `20`                  |
 | `BLOCK`        | Tamaño en píxeles de cada celda          | `30`                  |
-| `COLORS`       | Paleta de colores por tipo de pieza      | 8 colores             |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
 
 La velocidad de caída de cada nivel se ajusta en la función `dropIntervalFor(level)` (1000 ms en el nivel 1).
 
 > Si cambias `COLS`, `ROWS` o `BLOCK`, recuerda ajustar también `width` y `height` del `<canvas id="board">` en `index.html` para que coincida (`COLS × BLOCK` × `ROWS × BLOCK`).
+
+Los colores de las piezas están en `skins.js`, en las listas `colors` de cada skin (8 colores, uno por tipo de pieza).
 
 ---
 

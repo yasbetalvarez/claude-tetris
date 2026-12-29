@@ -4,36 +4,6 @@ const COLS = 10;
 const ROWS = 20;
 const BLOCK = 30;
 
-const COLORS = [
-  null,
-  '#4dd0e1', // I - cyan
-  '#ffd54f', // O - yellow
-  '#ba68c8', // T - purple
-  '#81c784', // S - green
-  '#e57373', // Z - red
-  '#90caf9', // J - pale blue
-  '#ffb74d', // L - orange
-  '#b0bec5', // Nut - steel gray
-];
-
-// Paleta más saturada/oscura para fondo claro
-const COLORS_LIGHT = [
-  null,
-  '#00acc1', // I
-  '#f9a825', // O
-  '#8e24aa', // T
-  '#43a047', // S
-  '#e53935', // Z
-  '#1e88e5', // J
-  '#fb8c00', // L
-  '#607d8b', // Nut
-];
-
-const THEME_CANVAS = {
-  dark:  { grid: '#22222e', highlight: 'rgba(255,255,255,0.12)', colors: COLORS },
-  light: { grid: '#e1e4ef', highlight: 'rgba(255,255,255,0.35)', colors: COLORS_LIGHT },
-};
-
 let currentTheme = 'dark'; // oscuro por defecto
 
 const PIECES = [
@@ -199,18 +169,14 @@ function updateHUD() {
 
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
-  const color = THEME_CANVAS[currentTheme].colors[colorIndex];
+  const palette = activePalette();
   context.globalAlpha = alpha ?? 1;
-  context.fillStyle = color;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
-  // highlight
-  context.fillStyle = THEME_CANVAS[currentTheme].highlight;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
+  SKINS[currentSkin].drawBlock(context, x * size, y * size, size, palette.colors[colorIndex], palette);
   context.globalAlpha = 1;
 }
 
 function drawGrid() {
-  ctx.strokeStyle = THEME_CANVAS[currentTheme].grid;
+  ctx.strokeStyle = activePalette().grid;
   ctx.lineWidth = 0.5;
   for (let c = 1; c < COLS; c++) {
     ctx.beginPath();
@@ -244,7 +210,7 @@ function draw() {
   for (let r = 0; r < current.shape.length; r++)
     for (let c = 0; c < current.shape[r].length; c++)
       if (current.shape[r][c])
-        drawBlock(ctx, current.x + c, gy + r, current.shape[r][c], BLOCK, 0.2);
+        drawBlock(ctx, current.x + c, gy + r, current.shape[r][c], BLOCK, SKINS[currentSkin].ghostAlpha);
 
   // current piece
   for (let r = 0; r < current.shape.length; r++)
@@ -444,19 +410,74 @@ startLevelSelect.addEventListener('keydown', e => {
 });
 
 const themeToggle = document.getElementById('theme-toggle');
+const skinSelect = document.getElementById('skin-select');
+
+// Skins without a light palette (Neon) force dark mode but keep the user's choice
+function activeTheme() {
+  return SKINS[currentSkin].light ? currentTheme : 'dark';
+}
+
+function activePalette() {
+  return SKINS[currentSkin][activeTheme()];
+}
+
+function applyTheme() {
+  const isLight = activeTheme() === 'light';
+  const isFixed = !SKINS[currentSkin].light;
+  document.documentElement.dataset.theme = activeTheme();
+  themeToggle.disabled = isFixed;
+  themeToggle.setAttribute('aria-pressed', String(isLight));
+  themeToggle.setAttribute('aria-label', isFixed ? 'Este skin siempre usa el modo oscuro'
+    : isLight ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro');
+  themeToggle.textContent = isFixed ? '☾ Solo oscuro' : isLight ? '☾ Modo oscuro' : '☀ Modo claro';
+}
+
+// Repintar aunque el juego esté en pausa o terminado
+function repaint() {
+  draw();
+  drawNext();
+}
 
 themeToggle.addEventListener('click', () => {
   currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
-  const isLight = currentTheme === 'light';
-  document.documentElement.dataset.theme = currentTheme;
-  themeToggle.setAttribute('aria-pressed', String(isLight));
-  themeToggle.setAttribute('aria-label', isLight ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro');
-  themeToggle.textContent = isLight ? '☾ Modo oscuro' : '☀ Modo claro';
-  // Repintar aunque el juego esté en pausa o terminado
-  draw();
-  drawNext();
+  applyTheme();
+  repaint();
   // Evitar que Space/Enter vuelvan a activar el botón
   themeToggle.blur();
 });
 
+for (const [name, skin] of Object.entries(SKINS)) skinSelect.add(new Option(skin.label, name));
+skinSelect.value = currentSkin;
+
+skinSelect.addEventListener('change', () => {
+  setSkin(skinSelect.value);
+  applyTheme();
+  repaint();
+  skinSelect.blur(); // give the arrow keys back to the game
+});
+
+// Keys used on the selector must not move pieces or pause the game
+skinSelect.addEventListener('keydown', e => {
+  e.stopPropagation();
+  if (e.code === 'Escape' || (skinOpenedByPointer && !isSkinListOpen())) {
+    e.preventDefault();
+    skinSelect.blur();
+  }
+});
+
+// Closing the list without changing the skin fires no event and leaves the
+// selector focused. After a click, the next key then only releases the focus.
+let skinOpenedByPointer = false;
+skinSelect.addEventListener('pointerdown', () => { skinOpenedByPointer = true; });
+skinSelect.addEventListener('blur', () => { skinOpenedByPointer = false; });
+
+function isSkinListOpen() {
+  try {
+    return skinSelect.matches(':open');
+  } catch {
+    return true; // :open not supported: leave the key to the selector
+  }
+}
+
+applyTheme();
 showStartScreen();
