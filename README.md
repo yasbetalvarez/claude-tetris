@@ -21,6 +21,7 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
     - [1. `index.html`](#1-indexhtml)
     - [2. `style.css`](#2-stylecss)
     - [3. `game.js`](#3-gamejs)
+    - [4. `stats.js`](#4-statsjs)
     - [Flujo del juego](#flujo-del-juego)
   - [Tecnologías](#tecnologías)
   - [Estructura del proyecto](#estructura-del-proyecto)
@@ -43,6 +44,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Pausa** y **Game Over** con opción de reinicio.
+- **Mejor combo y líneas máximas**: al terminar la partida se muestran tus mejores marcas históricas, guardadas en el navegador (`localStorage`). Un combo son piezas consecutivas que limpian al menos una línea cada una; no da puntos extra.
 - **Modo oscuro / claro**: inicia en oscuro; el botón de la esquina superior derecha cambia el tema (no se guarda entre sesiones).
 
 ---
@@ -92,7 +94,7 @@ Después abre `http://localhost:8000` en el navegador.
 
 ## Cómo funciona
 
-El juego se compone de tres archivos que cooperan:
+El juego se compone de cuatro archivos que cooperan:
 
 ### 1. `index.html`
 
@@ -119,6 +121,10 @@ Contiene toda la lógica del juego. A grandes rasgos:
 - **Puntuación**: usa la tabla clásica `[0, 100, 300, 500, 800]` multiplicada por el nivel actual; el hard drop suma 2 puntos por celda recorrida y el soft drop 1 punto por fila.
 - **Nivel y velocidad**: el nivel sube cada 10 líneas; la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
 - **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja con `globalAlpha = 0.2`.
+
+### 4. `stats.js`
+
+Guarda y muestra las mejores marcas históricas (`bestCombo` y `maxLines`) en la clave `tetris.stats` de `localStorage`. Se actualizan al terminar la partida y también al reiniciarla a medias o cerrar la página. Si el almacenamiento no está disponible, las marcas solo duran hasta cerrar o recargar la página.
 
 ### Flujo del juego
 
@@ -161,6 +167,7 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 ├── index.html      # Estructura del DOM y canvas
 ├── style.css       # Estilos del juego (dark theme)
 ├── game.js         # Toda la lógica del Tetris (~300 líneas)
+├── stats.js        # Mejor combo y líneas máximas (localStorage)
 └── README.md
 ```
 

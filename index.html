@@ -49,11 +49,24 @@
       <div class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
-        <button id="restart-btn">Reiniciar</button>
+        <section id="best-stats" data-views="start gameover" aria-label="Mejores marcas">
+          <p class="best-stat">
+            <span>Mejor combo</span>
+            <span id="best-combo" class="best-stat-value">0</span>
+            <span id="best-combo-new" class="best-stat-new hidden">¡Nuevo!</span>
+          </p>
+          <p class="best-stat">
+            <span>Líneas máximas</span>
+            <span id="max-lines" class="best-stat-value">0</span>
+            <span id="max-lines-new" class="best-stat-new hidden">¡Nuevo!</span>
+          </p>
+        </section>
+        <button id="restart-btn" data-views="pause gameover">Reiniciar</button>
       </div>
     </div>
   </div>
 
+  <script src="stats.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

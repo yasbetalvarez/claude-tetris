@@ -63,6 +63,7 @@ const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+let combo, bestCombo; // consecutive clearing pieces: current streak and this game's best
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -125,6 +126,8 @@ function clearLines() {
       r++;
     }
   }
+  combo = cleared ? combo + 1 : 0;
+  bestCombo = Math.max(bestCombo, combo);
   if (cleared) {
     lines += cleared;
     score += (LINE_SCORES[cleared] || 0) * level;
@@ -243,26 +246,41 @@ function drawNext() {
       drawBlock(nextCtx, offX + c, offY + r, shape[r][c], NB);
 }
 
+// Show the shared overlay in one view: 'start', 'pause' or 'gameover'.
+// Children with data-views are visible only in the views they list.
+function showOverlay(view) {
+  overlay.dataset.view = view;
+  for (const el of overlay.querySelectorAll('[data-views]'))
+    el.classList.toggle('hidden', !el.dataset.views.split(' ').includes(view));
+  overlay.classList.remove('hidden');
+}
+
+function hideOverlay() {
+  overlay.classList.add('hidden');
+}
+
 function endGame() {
   gameOver = true;
   cancelAnimationFrame(animId);
   draw(); // final board, also when the game ends from a key press
   overlayTitle.textContent = 'GAME OVER';
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
-  overlay.classList.remove('hidden');
+  bestStats.record(bestCombo, lines);
+  showOverlay('gameover');
 }
 
 function togglePause() {
   if (gameOver) return;
   paused = !paused;
   if (!paused) {
+    hideOverlay();
     lastTime = performance.now();
     loop(lastTime);
   } else {
     cancelAnimationFrame(animId);
     overlayTitle.textContent = 'PAUSA';
     overlayScore.textContent = '';
-    overlay.classList.remove('hidden');
+    showOverlay('pause');
   }
 }
 
@@ -285,11 +303,20 @@ function loop(ts) {
   animId = requestAnimationFrame(loop);
 }
 
+// Keep the highs of a game left midway. gameOver is undefined before the first
+// game and true once endGame() has already recorded it.
+function recordAbandonedGame() {
+  if (gameOver === false) bestStats.record(bestCombo, lines);
+}
+
 function init() {
+  recordAbandonedGame();
   board = createBoard();
   score = 0;
   lines = 0;
   level = 1;
+  combo = 0;
+  bestCombo = 0;
   paused = false;
   gameOver = false;
   dropInterval = 1000;
@@ -298,7 +325,7 @@ function init() {
   next = randomPiece();
   spawn();
   updateHUD();
-  overlay.classList.add('hidden');
+  hideOverlay();
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
 }
@@ -329,6 +356,7 @@ document.addEventListener('keydown', e => {
 });
 
 restartBtn.addEventListener('click', init);
+window.addEventListener('pagehide', recordAbandonedGame);
 
 const themeToggle = document.getElementById('theme-toggle');
 
