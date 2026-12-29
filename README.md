@@ -43,6 +43,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Pausa** y **Game Over** con opción de reinicio.
+- **Récords locales**: top 5 de puntuaciones con nombre, mejor combo (piezas consecutivas que limpian líneas) y máximo de líneas en una partida. Se guardan en `localStorage` al llegar a Game Over, se muestran en la pantalla de inicio y en la de Game Over, y se pueden borrar.
 - **Modo oscuro / claro**: inicia en oscuro; el botón de la esquina superior derecha cambia el tema (no se guarda entre sesiones).
 
 ---
@@ -100,7 +101,7 @@ Define la estructura visual:
 
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
 - Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza y la lista de controles.
-- Un overlay para los estados **PAUSA** y **GAME OVER**.
+- Un overlay para la **pantalla de inicio**, **PAUSA** y **GAME OVER**, con la tabla de récords en la primera y la última.
 
 ### 2. `style.css`
 
@@ -126,7 +127,10 @@ Contiene toda la lógica del juego. A grandes rasgos:
 init()
   ├─ createBoard()                  → matriz vacía
   ├─ next = randomPiece()
-  ├─ spawn()                        → mueve next a current y genera nueva next
+  └─ spawn()                        → mueve next a current y genera nueva next
+
+startGame()  (botón Jugar / Reiniciar)
+  ├─ init()                         → solo si ya se había jugado
   └─ requestAnimationFrame(loop)
         ↓
    loop(timestamp)
@@ -138,7 +142,7 @@ init()
    keydown → mover / rotar / soft-drop / hard-drop / pausa
 ```
 
-Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara `endGame()` y se muestra el overlay de **Game Over**.
+Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara `endGame()`, se guardan los récords y se muestra el overlay de **Game Over**.
 
 ---
 
@@ -160,7 +164,7 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 03-tetris/
 ├── index.html      # Estructura del DOM y canvas
 ├── style.css       # Estilos del juego (dark theme)
-├── game.js         # Toda la lógica del Tetris (~300 líneas)
+├── game.js         # Toda la lógica del Tetris (~500 líneas)
 └── README.md
 ```
 

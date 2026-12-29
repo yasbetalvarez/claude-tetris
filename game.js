@@ -50,6 +50,11 @@ const PIECES = [
 
 const LINE_SCORES = [0, 100, 300, 500, 800];
 
+const RECORDS_KEY = 'tetris-records';
+const MAX_RECORDS = 5;
+const MAX_NAME_LENGTH = 12; // same as maxlength of #player-name
+const DEFAULT_NAME = 'Anónimo';
+
 const canvas = document.getElementById('board');
 const ctx = canvas.getContext('2d');
 const nextCanvas = document.getElementById('next-canvas');
@@ -61,8 +66,97 @@ const overlay = document.getElementById('overlay');
 const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
+const recordForm = document.getElementById('record-form');
+const playerNameInput = document.getElementById('player-name');
+const recordsList = document.getElementById('records-list');
+const recordsEmpty = document.getElementById('records-empty');
+const bestComboEl = document.getElementById('best-combo');
+const maxLinesEl = document.getElementById('max-lines');
+const resetRecordsBtn = document.getElementById('reset-records-btn');
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+let combo, maxCombo; // consecutive pieces that cleared lines: running and best of this game
+let started = false; // false only while the start screen is shown
+let records = loadRecords();
+let currentRecord = null; // entry of `records.scores` set by the game that just ended
+let lastPlayerName = '';
+
+function toCount(value) {
+  return Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+}
+
+// Stored data may be missing, corrupt or edited by hand: keep only what is valid
+function loadRecords() {
+  let data = null;
+  try {
+    data = JSON.parse(localStorage.getItem(RECORDS_KEY));
+  } catch {
+    // storage blocked or invalid JSON: start with empty records
+  }
+  const scores = Array.isArray(data?.scores) ? data.scores : [];
+  return {
+    scores: scores
+      .map(e => ({ name: cleanName(e?.name), score: toCount(e?.score) }))
+      .filter(e => e.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, MAX_RECORDS),
+    bestCombo: toCount(data?.bestCombo),
+    maxLines: toCount(data?.maxLines),
+  };
+}
+
+function saveRecords() {
+  try {
+    localStorage.setItem(RECORDS_KEY, JSON.stringify(records));
+  } catch {
+    // storage blocked or full: records last until the page is closed
+  }
+}
+
+function cleanName(name) {
+  return String(name ?? '').trim().slice(0, MAX_NAME_LENGTH) || DEFAULT_NAME;
+}
+
+// Returns the new entry, or null if the score is not in the top. Ties rank below older scores.
+function addScore(value) {
+  if (value <= 0) return null;
+  const entry = { name: cleanName(lastPlayerName), score: value };
+  const found = records.scores.findIndex(e => value > e.score);
+  const position = found === -1 ? records.scores.length : found;
+  if (position >= MAX_RECORDS) return null;
+  records.scores.splice(position, 0, entry);
+  records.scores.length = Math.min(records.scores.length, MAX_RECORDS);
+  return entry;
+}
+
+function renderRecords() {
+  recordsList.replaceChildren(...records.scores.map(entry => {
+    const li = document.createElement('li');
+    const name = document.createElement('span');
+    const points = document.createElement('span');
+    name.className = 'record-name';
+    name.textContent = entry.name;
+    points.textContent = entry.score.toLocaleString();
+    li.append(name, points);
+    li.classList.toggle('current', entry === currentRecord);
+    return li;
+  }));
+  recordsEmpty.hidden = records.scores.length > 0;
+  bestComboEl.textContent = records.bestCombo;
+  maxLinesEl.textContent = records.maxLines;
+  resetRecordsBtn.hidden = !records.scores.length && !records.bestCombo && !records.maxLines;
+}
+
+// mode: 'start' | 'pause' | 'gameover'. The CSS hides the records while paused.
+function showOverlay(mode, title, text) {
+  overlay.dataset.mode = mode;
+  overlayTitle.textContent = title;
+  overlayScore.textContent = text;
+  restartBtn.textContent = mode === 'start' ? 'Jugar' : 'Reiniciar';
+  recordForm.hidden = mode !== 'gameover' || !currentRecord;
+  renderRecords();
+  overlay.classList.remove('hidden');
+}
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -125,6 +219,8 @@ function clearLines() {
       r++;
     }
   }
+  combo = cleared ? combo + 1 : 0;
+  maxCombo = Math.max(maxCombo, combo);
   if (cleared) {
     lines += cleared;
     score += (LINE_SCORES[cleared] || 0) * level;
@@ -247,22 +343,29 @@ function endGame() {
   gameOver = true;
   cancelAnimationFrame(animId);
   draw(); // final board, also when the game ends from a key press
-  overlayTitle.textContent = 'GAME OVER';
-  overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
-  overlay.classList.remove('hidden');
+  records = loadRecords(); // another tab may have saved since
+  // Saved right away, so the record survives if the player never submits a name
+  currentRecord = addScore(score);
+  records.bestCombo = Math.max(records.bestCombo, maxCombo);
+  records.maxLines = Math.max(records.maxLines, lines);
+  saveRecords();
+  showOverlay('gameover', 'GAME OVER', `Puntuación: ${score.toLocaleString()}`);
+  if (currentRecord) {
+    playerNameInput.value = lastPlayerName;
+    playerNameInput.focus();
+  }
 }
 
 function togglePause() {
-  if (gameOver) return;
+  if (!started || gameOver) return;
   paused = !paused;
   if (!paused) {
+    overlay.classList.add('hidden');
     lastTime = performance.now();
     loop(lastTime);
   } else {
     cancelAnimationFrame(animId);
-    overlayTitle.textContent = 'PAUSA';
-    overlayScore.textContent = '';
-    overlay.classList.remove('hidden');
+    showOverlay('pause', 'PAUSA', '');
   }
 }
 
@@ -285,27 +388,36 @@ function loop(ts) {
   animId = requestAnimationFrame(loop);
 }
 
+// Resets the game state without starting the loop
 function init() {
   board = createBoard();
   score = 0;
   lines = 0;
   level = 1;
+  combo = 0;
+  maxCombo = 0;
+  currentRecord = null;
   paused = false;
   gameOver = false;
   dropInterval = 1000;
   dropAccum = 0;
-  lastTime = performance.now();
   next = randomPiece();
   spawn();
   updateHUD();
+}
+
+function startGame() {
+  if (started) init(); // the first game uses the state prepared at load
+  started = true;
   overlay.classList.add('hidden');
   cancelAnimationFrame(animId);
+  lastTime = performance.now();
   animId = requestAnimationFrame(loop);
 }
 
 document.addEventListener('keydown', e => {
   if (e.code === 'KeyP') { togglePause(); return; }
-  if (paused || gameOver) return;
+  if (!started || paused || gameOver) return;
   switch (e.code) {
     case 'ArrowLeft':
       if (!collide(current.shape, current.x - 1, current.y)) current.x--;
@@ -328,7 +440,28 @@ document.addEventListener('keydown', e => {
   updateHUD();
 });
 
-restartBtn.addEventListener('click', init);
+restartBtn.addEventListener('click', startGame);
+
+recordForm.addEventListener('submit', e => {
+  e.preventDefault();
+  if (!currentRecord) return;
+  lastPlayerName = playerNameInput.value.trim();
+  currentRecord.name = cleanName(lastPlayerName);
+  saveRecords();
+  renderRecords();
+  recordForm.hidden = true;
+  restartBtn.focus();
+});
+
+resetRecordsBtn.addEventListener('click', () => {
+  if (!confirm('¿Borrar todos los récords?')) return;
+  records = { scores: [], bestCombo: 0, maxLines: 0 };
+  currentRecord = null;
+  saveRecords();
+  recordForm.hidden = true;
+  renderRecords();
+  restartBtn.focus();
+});
 
 const themeToggle = document.getElementById('theme-toggle');
 
@@ -347,3 +480,6 @@ themeToggle.addEventListener('click', () => {
 });
 
 init();
+draw();
+showOverlay('start', 'TETRIS', '');
+restartBtn.focus();
