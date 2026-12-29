@@ -211,7 +211,8 @@ body {
 
 .skin-btn:focus-visible,
 .theme-toggle:focus-visible,
-#overlay button:focus-visible {
+#overlay button:focus-visible,
+.record-form :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -312,6 +313,7 @@ kbd {
   background: var(--overlay-bg);
   backdrop-filter: blur(4px);
   border-radius: 4px;
+  overflow-y: auto; /* game over with records and controls open is taller than the board */
 }
 
 .overlay.hidden {
@@ -319,6 +321,7 @@ kbd {
 }
 
 .overlay-box {
+  margin: auto; /* centers without cutting off the top when it overflows */
   text-align: center;
   display: flex;
   flex-direction: column;
@@ -429,6 +432,141 @@ kbd {
 .menu-hint {
   font-size: 11px;
   color: var(--label-text);
+}
+
+.overlay[data-mode="start"] #overlay-title {
+  color: var(--accent);
+}
+
+#overlay-score:empty {
+  display: none;
+}
+
+/* ---- Récords ---- */
+.records {
+  width: 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 14px;
+}
+
+.overlay[data-mode="pause"] .records {
+  display: none;
+}
+
+.records .label {
+  color: var(--label-text);
+}
+
+#records-list {
+  width: 100%;
+  list-style: none;
+  counter-reset: rank;
+}
+
+#records-list li {
+  counter-increment: rank;
+  display: flex;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 4px;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 14px;
+}
+
+#records-list li::before {
+  content: counter(rank) ".";
+  color: var(--label-text);
+}
+
+#records-list li.current {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+
+#records-list li.current::before {
+  color: inherit;
+}
+
+.record-name {
+  flex: 1;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#records-empty,
+.records-stats {
+  font-size: 12px;
+  color: var(--label-text);
+}
+
+.records-stats {
+  width: 100%;
+  border-top: 1px solid var(--border);
+  padding: 10px 8px 0;
+}
+
+.records-stats div {
+  display: flex;
+  justify-content: space-between;
+  line-height: 1.6;
+}
+
+.records-stats dd {
+  color: var(--text);
+  font-weight: 700;
+}
+
+#reset-records-btn {
+  background: none;
+  border: none;
+  color: var(--danger);
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.record-form label {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+
+.record-form-row {
+  display: flex;
+  gap: 6px;
+  width: 260px;
+}
+
+.record-form input {
+  flex: 1;
+  min-width: 0;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 14px;
+}
+
+.record-form button {
+  background: var(--accent);
+  color: var(--on-accent);
+  border: none;
+  border-radius: 6px;
+  padding: 8px 14px;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 /* ---- Detalles por skin ---- */
