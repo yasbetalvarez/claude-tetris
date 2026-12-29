@@ -80,6 +80,7 @@ body {
 }
 
 .theme-toggle:focus-visible,
+#play-btn:focus-visible,
 #restart-btn:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -187,12 +188,19 @@ kbd {
   display: none;
 }
 
+.overlay .hidden {
+  display: none !important;
+}
+
 .overlay-box {
   text-align: center;
   display: flex;
   flex-direction: column;
   gap: 12px;
   align-items: center;
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 16px;
 }
 
 #overlay-title {
@@ -202,12 +210,17 @@ kbd {
   color: var(--danger);
 }
 
+.overlay[data-view="start"] #overlay-title {
+  color: var(--accent);
+}
+
 #overlay-score {
   font-family: 'Courier New', Courier, monospace;
   font-size: 14px;
   color: var(--accent);
 }
 
+#play-btn,
 #restart-btn {
   margin-top: 8px;
   background: var(--accent);
@@ -222,6 +235,7 @@ kbd {
   transition: background 0.15s;
 }
 
+#play-btn:hover,
 #restart-btn:hover {
   background: var(--accent-hover);
 }
