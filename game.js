@@ -49,6 +49,7 @@ const PIECES = [
 ];
 
 const LINE_SCORES = [0, 100, 300, 500, 800];
+const MAX_START_LEVEL = 10;
 
 const canvas = document.getElementById('board');
 const ctx = canvas.getContext('2d');
@@ -61,8 +62,21 @@ const overlay = document.getElementById('overlay');
 const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
+const resumeBtn = document.getElementById('resume-btn');
+const controlsBtn = document.getElementById('controls-btn');
+const backBtn = document.getElementById('back-btn');
+const menuMain = document.getElementById('menu-main');
+const menuControls = document.getElementById('menu-controls');
+const startLevelField = document.getElementById('start-level');
+const levelOptions = document.getElementById('level-options');
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+let startLevel = 1; // chosen in the pause menu, read by init(); survives restarts
+let baseLevel;      // level the current game started at
+
+// Keys pressed while the overlay is open. Their auto-repeat is ignored once the
+// game is running again, until they are released and pressed anew.
+const overlayKeys = new Set();
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -115,6 +129,10 @@ function merge() {
         board[current.y + r][current.x + c] = current.shape[r][c];
 }
 
+function dropIntervalFor(lvl) {
+  return Math.max(100, 1000 - (lvl - 1) * 90);
+}
+
 function clearLines() {
   let cleared = 0;
   for (let r = ROWS - 1; r >= 0; r--) {
@@ -128,8 +146,8 @@ function clearLines() {
   if (cleared) {
     lines += cleared;
     score += (LINE_SCORES[cleared] || 0) * level;
-    level = Math.floor(lines / 10) + 1;
-    dropInterval = Math.max(100, 1000 - (level - 1) * 90);
+    level = baseLevel + Math.floor(lines / 10);
+    dropInterval = dropIntervalFor(level);
     updateHUD();
   }
 }
@@ -249,20 +267,49 @@ function endGame() {
   draw(); // final board, also when the game ends from a key press
   overlayTitle.textContent = 'GAME OVER';
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
+  showMainMenu();
   overlay.classList.remove('hidden');
+}
+
+// Main overlay view: every option when paused, only the restart button on game over
+function showMainMenu() {
+  resumeBtn.hidden = controlsBtn.hidden = startLevelField.hidden = gameOver;
+  menuMain.hidden = false;
+  menuControls.hidden = true;
+}
+
+function showControls() {
+  overlayTitle.textContent = 'CONTROLES';
+  menuMain.hidden = true;
+  menuControls.hidden = false;
+  backBtn.focus();
+}
+
+function hideControls() {
+  overlayTitle.textContent = 'PAUSA';
+  showMainMenu();
+  controlsBtn.focus();
+}
+
+function hideOverlay() {
+  if (overlay.contains(document.activeElement)) document.activeElement.blur();
+  overlay.classList.add('hidden');
 }
 
 function togglePause() {
   if (gameOver) return;
   paused = !paused;
   if (!paused) {
+    hideOverlay();
     lastTime = performance.now();
     loop(lastTime);
   } else {
     cancelAnimationFrame(animId);
     overlayTitle.textContent = 'PAUSA';
     overlayScore.textContent = '';
+    showMainMenu();
     overlay.classList.remove('hidden');
+    resumeBtn.focus();
   }
 }
 
@@ -289,23 +336,37 @@ function init() {
   board = createBoard();
   score = 0;
   lines = 0;
-  level = 1;
+  baseLevel = startLevel;
+  level = baseLevel;
   paused = false;
   gameOver = false;
-  dropInterval = 1000;
+  dropInterval = dropIntervalFor(level);
   dropAccum = 0;
   lastTime = performance.now();
   next = randomPiece();
   spawn();
   updateHUD();
-  overlay.classList.add('hidden');
+  hideOverlay();
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
 }
 
 document.addEventListener('keydown', e => {
-  if (e.code === 'KeyP') { togglePause(); return; }
-  if (paused || gameOver) return;
+  if (e.code === 'KeyP' || e.code === 'Escape') {
+    if (e.repeat) return;
+    // Escape steps back from the controls list before closing the menu
+    if (e.code === 'Escape' && paused && !menuControls.hidden) hideControls();
+    else togglePause();
+    return;
+  }
+  if (paused || gameOver) {
+    overlayKeys.add(e.code);
+    // A held Enter would click whichever button gets focus next
+    if (e.repeat && e.code === 'Enter') e.preventDefault();
+    return;
+  }
+  if (!e.repeat) overlayKeys.delete(e.code);
+  else if (overlayKeys.has(e.code)) return;
   switch (e.code) {
     case 'ArrowLeft':
       if (!collide(current.shape, current.x - 1, current.y)) current.x--;
@@ -329,6 +390,25 @@ document.addEventListener('keydown', e => {
 });
 
 restartBtn.addEventListener('click', init);
+resumeBtn.addEventListener('click', togglePause);
+controlsBtn.addEventListener('click', showControls);
+backBtn.addEventListener('click', hideControls);
+
+menuControls.prepend(document.querySelector('.panel .controls ul').cloneNode(true));
+
+for (let lvl = 1; lvl <= MAX_START_LEVEL; lvl++) {
+  const input = document.createElement('input');
+  input.type = 'radio';
+  input.name = 'start-level';
+  input.value = lvl;
+  input.checked = lvl === startLevel;
+  input.addEventListener('change', () => { startLevel = lvl; });
+  const text = document.createElement('span');
+  text.textContent = lvl;
+  const label = document.createElement('label');
+  label.append(input, text);
+  levelOptions.append(label);
+}
 
 const themeToggle = document.getElementById('theme-toggle');
 

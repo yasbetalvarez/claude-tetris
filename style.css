@@ -80,7 +80,7 @@ body {
 }
 
 .theme-toggle:focus-visible,
-#restart-btn:focus-visible {
+.menu-btn:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -208,8 +208,19 @@ kbd {
   color: var(--accent);
 }
 
-#restart-btn {
+.menu-view {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 220px;
   margin-top: 8px;
+}
+
+.overlay [hidden] {
+  display: none;
+}
+
+.menu-btn {
   background: var(--accent);
   color: var(--on-accent);
   border: none;
@@ -222,6 +233,76 @@ kbd {
   transition: background 0.15s;
 }
 
-#restart-btn:hover {
+.menu-btn:hover {
   background: var(--accent-hover);
+}
+
+#menu-controls ul {
+  margin-bottom: 8px;
+}
+
+#menu-controls li {
+  font-size: 14px;
+  color: var(--text);
+}
+
+/* ---- Selector de nivel inicial ---- */
+.start-level {
+  border: none;
+  margin-top: 8px;
+}
+
+.start-level legend {
+  width: 100%;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.level-options {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.level-options label {
+  position: relative;
+}
+
+.level-options input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.level-options span {
+  display: block;
+  padding: 6px 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.level-options input:hover + span {
+  border-color: var(--accent);
+}
+
+.level-options input:checked + span {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.level-options input:focus-visible + span {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.start-level .hint {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--label-text);
 }
