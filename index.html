@@ -39,17 +39,32 @@
             <li><kbd>↑</kbd> rotar</li>
             <li><kbd>↓</kbd> bajar</li>
             <li><kbd>Space</kbd> caída</li>
-            <li><kbd>P</kbd> pausa</li>
+            <li><kbd>P</kbd><kbd>Esc</kbd> pausa</li>
           </ul>
         </div>
       </aside>
     </div>
 
     <div id="overlay" class="overlay hidden">
-      <div class="overlay-box">
+      <div class="overlay-box" role="dialog" aria-labelledby="overlay-title">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
-        <button id="restart-btn">Reiniciar</button>
+
+        <div id="menu-main" class="menu-view">
+          <button id="resume-btn" class="menu-btn" type="button">Reanudar</button>
+          <button id="restart-btn" class="menu-btn" type="button">Reiniciar</button>
+          <button id="controls-btn" class="menu-btn" type="button">Ver controles</button>
+          <fieldset id="start-level" class="start-level">
+            <legend>Nivel inicial</legend>
+            <div id="level-options" class="level-options"></div>
+            <p class="hint">Se aplica a la próxima partida</p>
+          </fieldset>
+        </div>
+
+        <!-- game.js copies the side panel's controls list in here -->
+        <div id="menu-controls" class="menu-view controls" hidden>
+          <button id="back-btn" class="menu-btn" type="button">Volver</button>
+        </div>
       </div>
     </div>
   </div>
