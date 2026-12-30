@@ -51,6 +51,10 @@ const PIECES = [
 const LINE_SCORES = [0, 100, 300, 500, 800];
 const MAX_START_LEVEL = 10;
 
+const RECORDS_KEY = 'tetris-records';
+const MAX_RECORDS = 5;
+const DEFAULT_NAME = 'Jugador';
+
 const canvas = document.getElementById('board');
 const ctx = canvas.getContext('2d');
 const nextCanvas = document.getElementById('next-canvas');
@@ -69,14 +73,122 @@ const menuMain = document.getElementById('menu-main');
 const menuControls = document.getElementById('menu-controls');
 const startLevelField = document.getElementById('start-level');
 const levelOptions = document.getElementById('level-options');
+const nameForm = document.getElementById('name-form');
+const nameInput = document.getElementById('name-input');
+const recordMessage = document.getElementById('record-message');
+const recordsList = document.getElementById('records-list');
+const bestComboEl = document.getElementById('best-combo');
+const maxLinesEl = document.getElementById('max-lines');
+const resetRecordsBtn = document.getElementById('reset-records');
 
-let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+// `current` stays undefined until the first game starts
+let board, current, next, score, lines, level, combo, bestCombo, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
 let startLevel = 1; // chosen in the pause menu, read by init(); survives restarts
 let baseLevel;      // level the current game started at
 
 // Keys pressed while the overlay is open. Their auto-repeat is ignored once the
 // game is running again, until they are released and pressed anew.
 const overlayKeys = new Set();
+
+let records = loadRecords() ?? emptyRecords();
+let newRecord = null; // entry of `records.scores` earned by the last game
+let lastName = '';
+let resetTimer = null; // set while the reset button waits for confirmation
+
+function emptyRecords() {
+  return { scores: [], bestCombo: 0, maxLines: 0 };
+}
+
+// Returns null when storage is unavailable or its content is not valid JSON
+function loadRecords() {
+  const count = v => (Number.isSafeInteger(v) && v > 0 ? v : 0);
+  try {
+    const data = JSON.parse(localStorage.getItem(RECORDS_KEY)) ?? {};
+    const scores = (Array.isArray(data.scores) ? data.scores : [])
+      .filter(e => e && count(e.score))
+      .map(e => ({ name: String(e.name || DEFAULT_NAME).slice(0, nameInput.maxLength), score: e.score }))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, MAX_RECORDS);
+    return { scores, bestCombo: count(data.bestCombo), maxLines: count(data.maxLines) };
+  } catch {
+    return null;
+  }
+}
+
+function saveRecords() {
+  try {
+    localStorage.setItem(RECORDS_KEY, JSON.stringify(records));
+  } catch {
+    // Storage blocked or full: records last only until the page is closed
+  }
+}
+
+// Stores the finished game right away, so the score survives even if the
+// player never submits a name; the name form only renames the entry.
+function recordGame() {
+  records = loadRecords() ?? records; // another tab may have updated them
+  records.bestCombo = Math.max(records.bestCombo, bestCombo);
+  records.maxLines = Math.max(records.maxLines, lines);
+  newRecord = null;
+  if (score > 0) {
+    const better = records.scores.filter(e => e.score >= score).length;
+    if (better < MAX_RECORDS) {
+      newRecord = { name: lastName || DEFAULT_NAME, score };
+      records.scores.splice(better, 0, newRecord);
+      records.scores.length = Math.min(records.scores.length, MAX_RECORDS);
+    }
+  }
+  saveRecords();
+}
+
+function renderRecords() {
+  recordsList.replaceChildren(...Array.from({ length: MAX_RECORDS }, (_, i) => {
+    const entry = records.scores[i];
+    const li = document.createElement('li');
+    const name = document.createElement('span');
+    const points = document.createElement('span');
+    name.className = 'record-name';
+    name.textContent = entry ? entry.name : '—';
+    points.className = 'record-score';
+    points.textContent = entry ? entry.score.toLocaleString() : '';
+    li.classList.toggle('empty', !entry);
+    if (entry && entry === newRecord) {
+      li.classList.add('current');
+      li.setAttribute('aria-current', 'true');
+    }
+    li.append(name, points);
+    return li;
+  }));
+  bestComboEl.textContent = records.bestCombo;
+  maxLinesEl.textContent = records.maxLines;
+  resetRecordsBtn.disabled = !records.scores.length && !records.bestCombo && !records.maxLines;
+  disarmReset();
+}
+
+function submitName() {
+  if (nameForm.classList.contains('hidden')) return;
+  lastName = nameInput.value.trim();
+  newRecord.name = lastName || DEFAULT_NAME;
+  saveRecords();
+  nameForm.classList.add('hidden');
+  renderRecords();
+}
+
+function disarmReset() {
+  clearTimeout(resetTimer);
+  resetTimer = null;
+  resetRecordsBtn.textContent = 'Resetear récords';
+}
+
+function showOverlay(mode, title, text, buttonText) {
+  overlay.dataset.mode = mode; // the CSS hides the records while paused
+  overlayTitle.textContent = title;
+  overlayScore.textContent = text;
+  restartBtn.textContent = buttonText;
+  nameForm.classList.add('hidden');
+  showMainMenu();
+  overlay.classList.remove('hidden');
+}
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -143,6 +255,9 @@ function clearLines() {
       r++;
     }
   }
+  // Combo: consecutive locked pieces that clear at least one line
+  combo = cleared ? combo + 1 : 0;
+  bestCombo = Math.max(bestCombo, combo);
   if (cleared) {
     lines += cleared;
     score += (LINE_SCORES[cleared] || 0) * level;
@@ -234,8 +349,9 @@ function draw() {
     for (let c = 0; c < COLS; c++)
       drawBlock(ctx, c, r, board[r][c], BLOCK);
 
-  // On game over the spawned piece overlaps the stack: show only the board
-  if (gameOver) return;
+  // On game over the spawned piece overlaps the stack: show only the board.
+  // Before the first game there is no piece yet.
+  if (gameOver || !current) return;
 
   // ghost
   const gy = ghostY();
@@ -253,6 +369,7 @@ function draw() {
 function drawNext() {
   const NB = 30;
   nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
+  if (!next) return; // start screen
   const shape = next.shape;
   const offX = Math.floor((4 - shape[0].length) / 2);
   const offY = Math.floor((4 - shape.length) / 2);
@@ -265,15 +382,22 @@ function endGame() {
   gameOver = true;
   cancelAnimationFrame(animId);
   draw(); // final board, also when the game ends from a key press
-  overlayTitle.textContent = 'GAME OVER';
-  overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
-  showMainMenu();
-  overlay.classList.remove('hidden');
+  recordGame();
+  renderRecords();
+  showOverlay('over', 'GAME OVER', `Puntuación: ${score.toLocaleString()}`, 'Reiniciar');
+  if (newRecord) {
+    recordMessage.textContent = `¡Nuevo récord! Puesto n.º ${records.scores.indexOf(newRecord) + 1}`;
+    nameInput.value = lastName;
+    nameForm.classList.remove('hidden');
+    nameInput.focus();
+    nameInput.select();
+  }
 }
 
-// Main overlay view: every option when paused, only the restart button on game over
+// Main overlay view: every option when paused, only the start/restart button
+// on the start screen and on game over
 function showMainMenu() {
-  resumeBtn.hidden = controlsBtn.hidden = startLevelField.hidden = gameOver;
+  resumeBtn.hidden = controlsBtn.hidden = startLevelField.hidden = !paused;
   menuMain.hidden = false;
   menuControls.hidden = true;
 }
@@ -297,7 +421,7 @@ function hideOverlay() {
 }
 
 function togglePause() {
-  if (gameOver) return;
+  if (gameOver || !current) return;
   paused = !paused;
   if (!paused) {
     hideOverlay();
@@ -305,10 +429,7 @@ function togglePause() {
     loop(lastTime);
   } else {
     cancelAnimationFrame(animId);
-    overlayTitle.textContent = 'PAUSA';
-    overlayScore.textContent = '';
-    showMainMenu();
-    overlay.classList.remove('hidden');
+    showOverlay('pause', 'PAUSA', '', 'Reiniciar');
     resumeBtn.focus();
   }
 }
@@ -338,6 +459,8 @@ function init() {
   lines = 0;
   baseLevel = startLevel;
   level = baseLevel;
+  combo = 0;
+  bestCombo = 0;
   paused = false;
   gameOver = false;
   dropInterval = dropIntervalFor(level);
@@ -359,7 +482,7 @@ document.addEventListener('keydown', e => {
     else togglePause();
     return;
   }
-  if (paused || gameOver) {
+  if (paused || gameOver || !current) {
     overlayKeys.add(e.code);
     // A held Enter would click whichever button gets focus next
     if (e.repeat && e.code === 'Enter') e.preventDefault();
@@ -389,7 +512,6 @@ document.addEventListener('keydown', e => {
   updateHUD();
 });
 
-restartBtn.addEventListener('click', init);
 resumeBtn.addEventListener('click', togglePause);
 controlsBtn.addEventListener('click', showControls);
 backBtn.addEventListener('click', hideControls);
@@ -410,6 +532,37 @@ for (let lvl = 1; lvl <= MAX_START_LEVEL; lvl++) {
   levelOptions.append(label);
 }
 
+restartBtn.addEventListener('click', () => {
+  submitName(); // keep a name typed but not submitted
+  init();
+});
+
+nameForm.addEventListener('submit', e => {
+  e.preventDefault();
+  submitName();
+  restartBtn.focus();
+});
+
+// A player still hitting hard drop when the game ends must not wipe the
+// suggested name (it is selected) or type leading spaces.
+nameInput.addEventListener('keydown', e => {
+  if (e.code === 'Space' && nameInput.selectionStart === 0) e.preventDefault();
+});
+
+// The first click asks for confirmation; the second one, within 3 s, resets
+resetRecordsBtn.addEventListener('click', () => {
+  if (resetTimer === null) {
+    resetRecordsBtn.textContent = '¿Seguro? Pulsa otra vez';
+    resetTimer = setTimeout(disarmReset, 3000);
+    return;
+  }
+  records = emptyRecords();
+  newRecord = null;
+  saveRecords();
+  nameForm.classList.add('hidden');
+  renderRecords();
+});
+
 const themeToggle = document.getElementById('theme-toggle');
 
 themeToggle.addEventListener('click', () => {
@@ -426,4 +579,9 @@ themeToggle.addEventListener('click', () => {
   themeToggle.blur();
 });
 
-init();
+// Start screen: empty board under the overlay until the player starts
+board = createBoard();
+draw();
+renderRecords();
+showMainMenu();
+restartBtn.focus();

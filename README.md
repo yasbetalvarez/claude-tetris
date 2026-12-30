@@ -42,8 +42,9 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Vista previa** de la siguiente pieza.
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
+- **Pantalla de inicio** y **Game Over** con opción de reinicio.
 - **Menú de pausa** para reanudar, reiniciar, ver los controles y elegir el nivel inicial (1–10) de la próxima partida.
-- **Game Over** con opción de reinicio.
+- **Récords locales** guardados en `localStorage`: top 5 de puntuaciones con nombre, mejor combo (piezas consecutivas que limpian líneas) y máximo de líneas en una partida. Se muestran en la pantalla de inicio y en el Game Over, con un botón para resetearlos. Solo cuentan las partidas terminadas.
 - **Modo oscuro / claro**: inicia en oscuro; el botón de la esquina superior derecha cambia el tema (no se guarda entre sesiones).
 
 ---
@@ -101,7 +102,7 @@ Define la estructura visual:
 
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
 - Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza y la lista de controles.
-- Un overlay para el menú de **PAUSA** y el estado **GAME OVER**.
+- Un overlay para la **pantalla de inicio**, el menú de **PAUSA** y **GAME OVER**, con la tabla de récords (oculta en pausa).
 
 ### 2. `style.css`
 
@@ -120,8 +121,11 @@ Contiene toda la lógica del juego. A grandes rasgos:
 - **Puntuación**: usa la tabla clásica `[0, 100, 300, 500, 800]` multiplicada por el nivel actual; el hard drop suma 2 puntos por celda recorrida y el soft drop 1 punto por fila.
 - **Nivel y velocidad**: la partida empieza en el nivel inicial elegido y sube uno cada 10 líneas; la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
 - **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja con `globalAlpha = 0.2`.
+- **Récords** (`recordGame`, `renderRecords`): al terminar la partida se guardan en la clave `tetris-records` de `localStorage`; el formulario de nombre solo renombra la entrada recién añadida.
 
 ### Flujo del juego
+
+Al cargar se muestra la pantalla de inicio; el botón **Jugar** llama a `init()`.
 
 ```
 init()
@@ -139,7 +143,7 @@ init()
    keydown → mover / rotar / soft-drop / hard-drop / pausa
 ```
 
-Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara `endGame()` y se muestra el overlay de **Game Over**.
+Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara `endGame()`, se guardan los récords y se muestra el overlay de **Game Over**.
 
 ---
 
@@ -161,7 +165,7 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 03-tetris/
 ├── index.html      # Estructura del DOM y canvas
 ├── style.css       # Estilos del juego (dark theme)
-├── game.js         # Toda la lógica del Tetris (~300 líneas)
+├── game.js         # Toda la lógica del Tetris (~500 líneas)
 └── README.md
 ```
 
