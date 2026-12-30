@@ -29,11 +29,103 @@ const COLORS_LIGHT = [
   '#607d8b', // Nut
 ];
 
-const THEME_CANVAS = {
-  dark:  { grid: '#22222e', highlight: 'rgba(255,255,255,0.12)', colors: COLORS },
-  light: { grid: '#e1e4ef', highlight: 'rgba(255,255,255,0.35)', colors: COLORS_LIGHT },
+const PASTEL_DARK = [
+  null,
+  '#a8e6ef', // I
+  '#fdeaa8', // O
+  '#d9b8ec', // T
+  '#b9e6c0', // S
+  '#f7b5bd', // Z
+  '#b5cdf7', // J
+  '#fbcfa4', // L
+  '#cfd3e0', // Nut
+];
+
+// Un poco más intensos para distinguirse sobre fondo claro
+const PASTEL_LIGHT = [
+  null,
+  '#86d3e0', // I
+  '#f3d676', // O
+  '#c79be0', // T
+  '#96d3a1', // S
+  '#f09aa6', // Z
+  '#98b6ee', // J
+  '#f5b67c', // L
+  '#aeb4c8', // Nut
+];
+
+const NEON_COLORS = [
+  null,
+  '#00f0ff', // I
+  '#fff200', // O
+  '#c800ff', // T
+  '#00ff66', // S
+  '#ff1744', // Z
+  '#3d7bff', // J
+  '#ff8800', // L
+  '#e0e8ff', // Nut
+];
+
+const PIXEL_COLORS = [
+  null,
+  '#00a8c8', // I
+  '#e8b000', // O
+  '#9848c8', // T
+  '#38a038', // S
+  '#d83030', // Z
+  '#3860d8', // J
+  '#e07018', // L
+  '#788898', // Nut
+];
+
+// Textura de 7×7 "píxeles" por bloque: + claro, - oscuro, . color base
+const PIXEL_TEXTURE = [
+  '++++++-',
+  '+.....-',
+  '+.++.--',
+  '+.+.-.-',
+  '+..-.--',
+  '+.-.-.-',
+  '-------',
+];
+
+const NEON_CANVAS = { grid: '#16162c', colors: NEON_COLORS };
+
+// Cada skin aporta sus paletas (modo oscuro y claro) y su función de dibujo.
+// Las variables CSS equivalentes están en style.css, en [data-skin="..."].
+const SKINS = {
+  retro: {
+    dark:  { grid: '#22222e', highlight: 'rgba(255,255,255,0.12)', colors: COLORS },
+    light: { grid: '#e1e4ef', highlight: 'rgba(255,255,255,0.35)', colors: COLORS_LIGHT },
+    ghostAlpha: 0.2,
+    paintBlock: paintRetroBlock,
+  },
+  neon: {
+    // Siempre sobre negro: ignora el modo claro
+    dark: NEON_CANVAS,
+    light: NEON_CANVAS,
+    darkOnly: true,
+    ghostAlpha: 0.3,
+    paintBlock: paintNeonBlock,
+  },
+  pastel: {
+    dark:  { grid: '#38344a', highlight: 'rgba(255,255,255,0.35)', colors: PASTEL_DARK },
+    light: { grid: '#f0e6ee', highlight: 'rgba(255,255,255,0.45)', colors: PASTEL_LIGHT },
+    ghostAlpha: 0.35,
+    paintBlock: paintPastelBlock,
+  },
+  pixel: {
+    dark:  { grid: '#20283c', colors: PIXEL_COLORS },
+    light: { grid: '#d4d8b8', colors: PIXEL_COLORS },
+    ghostAlpha: 0.3,
+    paintBlock: paintPixelBlock,
+  },
 };
 
+const DEFAULT_SKIN = 'retro';
+const SKIN_STORAGE_KEY = 'tetris-skin';
+
+let currentSkin = DEFAULT_SKIN;
 let currentTheme = 'dark'; // oscuro por defecto
 
 const PIECES = [
@@ -311,20 +403,75 @@ function updateHUD() {
   levelEl.textContent = level;
 }
 
+function canvasTheme() {
+  return SKINS[currentSkin][currentTheme];
+}
+
+// Block painters: (px, py) is the top-left pixel of the cell. drawBlock() saves
+// and restores the context, so they can change its state freely.
+function paintRetroBlock(context, px, py, size, color, theme) {
+  context.fillStyle = color;
+  context.fillRect(px + 1, py + 1, size - 2, size - 2);
+  context.fillStyle = theme.highlight;
+  context.fillRect(px + 1, py + 1, size - 2, 4);
+}
+
+function paintNeonBlock(context, px, py, size, color) {
+  context.fillStyle = color;
+  context.strokeStyle = color;
+  context.lineWidth = 2;
+  context.shadowColor = color;
+  context.shadowBlur = 12;
+  context.strokeRect(px + 4, py + 4, size - 8, size - 8);
+  context.shadowBlur = 0;
+  context.globalAlpha *= 0.35;
+  context.fillRect(px + 5, py + 5, size - 10, size - 10);
+}
+
+function roundedRectPath(context, x, y, w, h, radius) {
+  context.beginPath();
+  context.moveTo(x + radius, y);
+  context.arcTo(x + w, y, x + w, y + h, radius);
+  context.arcTo(x + w, y + h, x, y + h, radius);
+  context.arcTo(x, y + h, x, y, radius);
+  context.arcTo(x, y, x + w, y, radius);
+  context.closePath();
+}
+
+function paintPastelBlock(context, px, py, size, color, theme) {
+  context.fillStyle = color;
+  roundedRectPath(context, px + 1, py + 1, size - 2, size - 2, 8);
+  context.fill();
+  context.fillStyle = theme.highlight;
+  roundedRectPath(context, px + 6, py + 5, size - 12, 5, 2.5);
+  context.fill();
+}
+
+function paintPixelBlock(context, px, py, size, color) {
+  const texel = (size - 2) / PIXEL_TEXTURE.length;
+  context.fillStyle = color;
+  context.fillRect(px + 1, py + 1, size - 2, size - 2);
+  for (let r = 0; r < PIXEL_TEXTURE.length; r++) {
+    for (let c = 0; c < PIXEL_TEXTURE[r].length; c++) {
+      const tone = PIXEL_TEXTURE[r][c];
+      if (tone === '.') continue;
+      context.fillStyle = tone === '+' ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.35)';
+      context.fillRect(px + 1 + c * texel, py + 1 + r * texel, texel, texel);
+    }
+  }
+}
+
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
-  const color = THEME_CANVAS[currentTheme].colors[colorIndex];
+  const theme = canvasTheme();
+  context.save();
   context.globalAlpha = alpha ?? 1;
-  context.fillStyle = color;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
-  // highlight
-  context.fillStyle = THEME_CANVAS[currentTheme].highlight;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
-  context.globalAlpha = 1;
+  SKINS[currentSkin].paintBlock(context, x * size, y * size, size, theme.colors[colorIndex], theme);
+  context.restore();
 }
 
 function drawGrid() {
-  ctx.strokeStyle = THEME_CANVAS[currentTheme].grid;
+  ctx.strokeStyle = canvasTheme().grid;
   ctx.lineWidth = 0.5;
   for (let c = 1; c < COLS; c++) {
     ctx.beginPath();
@@ -358,7 +505,7 @@ function draw() {
   for (let r = 0; r < current.shape.length; r++)
     for (let c = 0; c < current.shape[r].length; c++)
       if (current.shape[r][c])
-        drawBlock(ctx, current.x + c, gy + r, current.shape[r][c], BLOCK, 0.2);
+        drawBlock(ctx, current.x + c, gy + r, current.shape[r][c], BLOCK, SKINS[currentSkin].ghostAlpha);
 
   // current piece
   for (let r = 0; r < current.shape.length; r++)
@@ -563,6 +710,12 @@ resetRecordsBtn.addEventListener('click', () => {
   renderRecords();
 });
 
+// Repintar aunque el juego esté en pausa o terminado
+function repaint() {
+  draw();
+  drawNext();
+}
+
 const themeToggle = document.getElementById('theme-toggle');
 
 themeToggle.addEventListener('click', () => {
@@ -572,12 +725,52 @@ themeToggle.addEventListener('click', () => {
   themeToggle.setAttribute('aria-pressed', String(isLight));
   themeToggle.setAttribute('aria-label', isLight ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro');
   themeToggle.textContent = isLight ? '☾ Modo oscuro' : '☀ Modo claro';
-  // Repintar aunque el juego esté en pausa o terminado
-  draw();
-  drawNext();
+  repaint();
   // Evitar que Space/Enter vuelvan a activar el botón
   themeToggle.blur();
 });
+
+const skinButtons = document.querySelectorAll('[data-skin-option]');
+
+// localStorage puede lanzar una excepción si el navegador lo bloquea
+function loadSkin() {
+  try {
+    const saved = localStorage.getItem(SKIN_STORAGE_KEY);
+    return Object.keys(SKINS).includes(saved) ? saved : DEFAULT_SKIN;
+  } catch {
+    return DEFAULT_SKIN;
+  }
+}
+
+function saveSkin(name) {
+  try {
+    localStorage.setItem(SKIN_STORAGE_KEY, name);
+  } catch {
+    // Sin almacenamiento, el skin solo dura esta sesión
+  }
+}
+
+function applySkin(name) {
+  currentSkin = name;
+  document.documentElement.dataset.skin = name;
+  themeToggle.disabled = Boolean(SKINS[name].darkOnly);
+  themeToggle.title = themeToggle.disabled ? 'Este skin siempre usa fondo negro' : '';
+  skinButtons.forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.skinOption === name));
+  });
+}
+
+skinButtons.forEach(button => {
+  button.addEventListener('click', () => {
+    applySkin(button.dataset.skinOption);
+    saveSkin(currentSkin);
+    repaint();
+    // Evitar que Space/Enter vuelvan a activar el botón
+    button.blur();
+  });
+});
+
+applySkin(loadSkin());
 
 // Start screen: empty board under the overlay until the player starts
 board = createBoard();

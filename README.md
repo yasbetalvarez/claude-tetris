@@ -46,6 +46,11 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Menú de pausa** para reanudar, reiniciar, ver los controles y elegir el nivel inicial (1–10) de la próxima partida.
 - **Récords locales** guardados en `localStorage`: top 5 de puntuaciones con nombre, mejor combo (piezas consecutivas que limpian líneas) y máximo de líneas en una partida. Se muestran en la pantalla de inicio y en el Game Over, con un botón para resetearlos. Solo cuentan las partidas terminadas.
 - **Modo oscuro / claro**: inicia en oscuro; el botón de la esquina superior derecha cambia el tema (no se guarda entre sesiones).
+- **Skins**: cuatro apariencias que se cambian al instante, también en pausa, y se guardan en `localStorage`:
+  - **Retro**: bloques cuadrados de colores planos (por defecto).
+  - **Neon**: fondo negro y bloques con resplandor. Siempre es oscuro, así que desactiva el botón de modo claro.
+  - **Pastel**: colores suaves y bloques de esquinas redondeadas.
+  - **Pixel art**: textura de píxeles dibujada sobre cada bloque.
 
 ---
 
@@ -120,7 +125,8 @@ Contiene toda la lógica del juego. A grandes rasgos:
 - **Limpieza de líneas** (`clearLines`): recorre el tablero de abajo hacia arriba; cada fila completa se elimina y se inserta una vacía en la cima.
 - **Puntuación**: usa la tabla clásica `[0, 100, 300, 500, 800]` multiplicada por el nivel actual; el hard drop suma 2 puntos por celda recorrida y el soft drop 1 punto por fila.
 - **Nivel y velocidad**: la partida empieza en el nivel inicial elegido y sube uno cada 10 líneas; la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
-- **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja con `globalAlpha = 0.2`.
+- **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja con la opacidad `ghostAlpha` del skin activo.
+- **Skins** (`SKINS`): cada uno define sus paletas y una función `paint…Block`; `drawBlock` usa la del skin activo.
 - **Récords** (`recordGame`, `renderRecords`): al terminar la partida se guardan en la clave `tetris-records` de `localStorage`; el formulario de nombre solo renombra la entrada recién añadida.
 
 ### Flujo del juego
@@ -165,7 +171,7 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 03-tetris/
 ├── index.html      # Estructura del DOM y canvas
 ├── style.css       # Estilos del juego (dark theme)
-├── game.js         # Toda la lógica del Tetris (~500 líneas)
+├── game.js         # Toda la lógica del Tetris (~780 líneas)
 └── README.md
 ```
 
@@ -180,7 +186,8 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `COLS`         | Columnas del tablero                     | `10`                  |
 | `ROWS`         | Filas del tablero                        | `20`                  |
 | `BLOCK`        | Tamaño en píxeles de cada celda          | `30`                  |
-| `COLORS`       | Paleta de colores por tipo de pieza      | 8 colores             |
+| `COLORS`       | Paleta del skin Retro por tipo de pieza  | 8 colores             |
+| `SKINS`        | Paletas y función de dibujo de cada skin | 4 skins               |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
 | `MAX_START_LEVEL` | Nivel inicial máximo del menú de pausa | `10`                |
 
