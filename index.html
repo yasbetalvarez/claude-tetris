@@ -7,7 +7,16 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false" aria-label="Cambiar a modo claro">☀ Modo claro</button>
+  <div class="toolbar">
+    <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false" aria-label="Cambiar a modo claro">☀ Modo claro</button>
+    <div class="skin-picker" role="group" aria-labelledby="skin-label">
+      <span class="label" id="skin-label">SKIN</span>
+      <button class="skin-option" type="button" data-skin-option="retro" aria-pressed="true">Retro</button>
+      <button class="skin-option" type="button" data-skin-option="neon" aria-pressed="false">Neon</button>
+      <button class="skin-option" type="button" data-skin-option="pastel" aria-pressed="false">Pastel</button>
+      <button class="skin-option" type="button" data-skin-option="pixel" aria-pressed="false">Pixel art</button>
+    </div>
+  </div>
   <div class="wrapper">
     <h1 class="game-title">TETRIS</h1>
     <div class="game-container">
